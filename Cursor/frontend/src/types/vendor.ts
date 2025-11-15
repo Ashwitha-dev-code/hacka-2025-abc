@@ -8,6 +8,7 @@ export type VendorStatus =
   | "waiting_for_vendor_response"
   | "waiting_for_missing_data"
   | "waiting_for_validation"
+  | "onboarding_complete"
   | "validated"
   | "denied"
   | "deleted";
@@ -100,5 +101,76 @@ export interface ActivityEvent {
   action: string;
   type: string;
   followup_id?: string;
+}
+
+export interface FormSectionData {
+  section_name: string;
+  form_data: any;
+  validation_results?: any;
+  document_url?: string;
+  completed_at?: string;
+  confidence_score?: number;
+}
+
+export interface ValidationIssue {
+  issue_type: string;
+  field?: string;
+  message: string;
+  severity: string;
+  suggested_fix?: string;
+}
+
+export interface ComprehensiveValidation {
+  validation_passed: boolean;
+  overall_confidence: number;
+  cross_form_issues: ValidationIssue[];
+  business_rule_issues: ValidationIssue[];
+  completeness_issues: ValidationIssue[];
+  quality_issues: ValidationIssue[];
+  total_issues: number;
+  critical_issues: number;
+  warnings: number;
+  checks_performed: Record<string, boolean>;
+  validated_at: string;
+}
+
+export interface ActivityTimelineItem {
+  event: string;
+  description: string;
+  timestamp: string;
+  user?: string;
+  metadata?: any;
+}
+
+export interface VendorDetails {
+  vendor_id: string;
+  vendor_name: string;
+  vendor_email: string;
+  status: VendorStatus;
+  business_details?: FormSectionData;
+  contact_details?: FormSectionData;
+  banking_details?: FormSectionData;
+  compliance_details?: FormSectionData;
+  comprehensive_validation?: ComprehensiveValidation;
+  activity_timeline: ActivityTimelineItem[];
+  validation_results: any[];
+  onboarding_started_at?: string;
+  onboarding_completed_at?: string;
+  created_at: string;
+  updated_at: string;
+  all_forms_completed: boolean;
+  progress_percentage: number;
+  contact_person?: string;
+  vendor_category?: string;
+  overall_confidence_score?: number;
+  validated_at?: string;
+  validated_by?: string;
+}
+
+export interface PaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }
 

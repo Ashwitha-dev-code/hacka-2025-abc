@@ -3,12 +3,14 @@ Procurement Team Endpoints
 Vendor request management, dashboard, validation
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
-from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException, status, Query, Body
+from typing import List, Optional, Dict, Any
 import logging
+from datetime import datetime
 
 from app.models.vendor_request import VendorRequest, VendorRequestResponse
 from app.models.vendor import VendorResponse, VendorStatus
+from app.models.vendor_submission import FormSectionData, ComprehensiveValidationResponse
 from app.agents import get_orchestrator, get_insights_agent
 from app.core.config import settings
 
@@ -161,24 +163,65 @@ async def list_vendors(
 )
 async def get_vendor_details(vendor_id: str):
     """
-    Get detailed vendor view
+    Get detailed vendor view with all form sections, validation, and activity timeline
     """
     try:
         from app.services.cosmos_service import get_cosmos_service
+        from app.models.vendor_submission import FormSectionData, ComprehensiveValidationResponse
+        
         cosmos = await get_cosmos_service()
         
-        # Get vendor
+        # Get vendor document
         vendor = await cosmos.read_item(
             container_name=settings.COSMOS_CONTAINER_Vendordetails,
             item_id=vendor_id
         )
         
+        # Build form section data helper
+        async def build_form_section(section_name: str, form_data: Optional[dict]) -> Optional[dict]:
+            if not form_data:
+                return None
+            
+            # Get validation results for this section
+            validation_results = None
+            validation_query = """
+            SELECT * FROM c
+            WHERE c.vendor_id = @vendor_id AND c.section = @section
+            ORDER BY c.created_at DESC
+            """
+            params = [
+                {"name": "@vendor_id", "value": vendor_id},
+                {"name": "@section", "value": section_name}
+            ]
+            validation_docs = await cosmos.query_items(
+                container_name=settings.COSMOS_CONTAINER_ValidationResults,
+                query=validation_query,
+                parameters=params
+            )
+            if validation_docs:
+                validation_results = validation_docs[0]
+            
+            return {
+                "section_name": section_name,
+                "form_data": form_data,
+                "validation_results": validation_results,
+                "document_url": form_data.get("document_url"),
+                "completed_at": form_data.get("completed_at"),
+                "confidence_score": validation_results.get("overall_confidence") if validation_results else None
+            }
+        
+        # Build all form sections
+        business_details_section = await build_form_section("business_details", vendor.get("business_details"))
+        contact_details_section = await build_form_section("contact_details", vendor.get("contact_details"))
+        banking_details_section = await build_form_section("banking_details", vendor.get("banking_details"))
+        compliance_details_section = await build_form_section("compliance", vendor.get("compliance_details"))
+        
         # Get activity timeline
         insights_agent = get_insights_agent()
         timeline = await insights_agent.get_vendor_activity_timeline(vendor_id)
         
-        # Get validation results
-        validation_query = "SELECT * FROM c WHERE c.vendor_id = @vendor_id"
+        # Get all validation results
+        validation_query = "SELECT * FROM c WHERE c.vendor_id = @vendor_id ORDER BY c.created_at DESC"
         validation_params = [{"name": "@vendor_id", "value": vendor_id}]
         
         validation_results = await cosmos.query_items(
@@ -187,10 +230,41 @@ async def get_vendor_details(vendor_id: str):
             parameters=validation_params
         )
         
+        # Build comprehensive validation response if available
+        comprehensive_validation = vendor.get("comprehensive_validation")
+        
+        # Calculate progress
+        progress = sum([
+            vendor.get("business_details_completed", False),
+            vendor.get("contact_details_completed", False),
+            vendor.get("banking_details_completed", False),
+            vendor.get("compliance_completed", False)
+        ]) * 25
+        
         return {
-            "vendor": vendor,
+            "vendor_id": vendor_id,
+            "vendor_name": vendor.get("vendor_name", ""),
+            "vendor_email": vendor.get("vendor_email", ""),
+            "status": vendor.get("status", ""),
+            "business_details": business_details_section,
+            "contact_details": contact_details_section,
+            "banking_details": banking_details_section,
+            "compliance_details": compliance_details_section,
+            "comprehensive_validation": comprehensive_validation,
             "activity_timeline": timeline,
-            "validation_results": validation_results
+            "validation_results": validation_results,
+            "onboarding_started_at": vendor.get("created_at"),
+            "onboarding_completed_at": vendor.get("onboarding_completed_at"),
+            "created_at": vendor.get("created_at", datetime.utcnow().isoformat()),
+            "updated_at": vendor.get("updated_at", datetime.utcnow().isoformat()),
+            "all_forms_completed": progress == 100,
+            "progress_percentage": progress,
+            # Additional metadata
+            "contact_person": vendor.get("contact_person"),
+            "vendor_category": vendor.get("vendor_category"),
+            "overall_confidence_score": vendor.get("overall_confidence_score"),
+            "validated_at": vendor.get("validated_at"),
+            "validated_by": vendor.get("validated_by")
         }
         
     except Exception as e:
@@ -286,6 +360,138 @@ async def deny_vendor(vendor_id: str, reason: str):
         )
 
 
+@router.post(
+    "/vendors/batch-details",
+    summary="Get detailed information for multiple vendors",
+    description="Efficiently fetch complete details for multiple vendors in a single request"
+)
+async def get_batch_vendor_details(
+    vendor_ids: List[str] = Body(..., description="Array of vendor IDs to fetch")
+):
+    """
+    Get detailed view for multiple vendors (for paginated dashboard)
+    """
+    try:
+        from app.services.cosmos_service import get_cosmos_service
+        
+        cosmos = await get_cosmos_service()
+        insights_agent = get_insights_agent()
+        
+        results = []
+        
+        for vendor_id in vendor_ids:
+            try:
+                # Get vendor document
+                vendor = await cosmos.read_item(
+                    container_name=settings.COSMOS_CONTAINER_Vendordetails,
+                    item_id=vendor_id
+                )
+                
+                # Build form section data helper
+                async def build_form_section(section_name: str, form_data: Optional[dict]) -> Optional[dict]:
+                    if not form_data:
+                        return None
+                    
+                    # Get validation results for this section
+                    validation_results = None
+                    validation_query = """
+                    SELECT * FROM c
+                    WHERE c.vendor_id = @vendor_id AND c.section = @section
+                    ORDER BY c.created_at DESC
+                    """
+                    params = [
+                        {"name": "@vendor_id", "value": vendor_id},
+                        {"name": "@section", "value": section_name}
+                    ]
+                    validation_docs = await cosmos.query_items(
+                        container_name=settings.COSMOS_CONTAINER_ValidationResults,
+                        query=validation_query,
+                        parameters=params
+                    )
+                    if validation_docs:
+                        validation_results = validation_docs[0]
+                    
+                    return {
+                        "section_name": section_name,
+                        "form_data": form_data,
+                        "validation_results": validation_results,
+                        "document_url": form_data.get("document_url"),
+                        "completed_at": form_data.get("completed_at"),
+                        "confidence_score": validation_results.get("overall_confidence") if validation_results else None
+                    }
+                
+                # Build all form sections
+                business_details_section = await build_form_section("business_details", vendor.get("business_details"))
+                contact_details_section = await build_form_section("contact_details", vendor.get("contact_details"))
+                banking_details_section = await build_form_section("banking_details", vendor.get("banking_details"))
+                compliance_details_section = await build_form_section("compliance", vendor.get("compliance_details"))
+                
+                # Get activity timeline
+                timeline = await insights_agent.get_vendor_activity_timeline(vendor_id)
+                
+                # Get all validation results
+                validation_query = "SELECT * FROM c WHERE c.vendor_id = @vendor_id ORDER BY c.created_at DESC"
+                validation_params = [{"name": "@vendor_id", "value": vendor_id}]
+                
+                validation_results = await cosmos.query_items(
+                    container_name=settings.COSMOS_CONTAINER_ValidationResults,
+                    query=validation_query,
+                    parameters=validation_params
+                )
+                
+                # Build comprehensive validation response if available
+                comprehensive_validation = vendor.get("comprehensive_validation")
+                
+                # Calculate progress
+                progress = sum([
+                    vendor.get("business_details_completed", False),
+                    vendor.get("contact_details_completed", False),
+                    vendor.get("banking_details_completed", False),
+                    vendor.get("compliance_completed", False)
+                ]) * 25
+                
+                vendor_detail = {
+                    "vendor_id": vendor_id,
+                    "vendor_name": vendor.get("vendor_name", ""),
+                    "vendor_email": vendor.get("vendor_email", ""),
+                    "status": vendor.get("status", ""),
+                    "business_details": business_details_section,
+                    "contact_details": contact_details_section,
+                    "banking_details": banking_details_section,
+                    "compliance_details": compliance_details_section,
+                    "comprehensive_validation": comprehensive_validation,
+                    "activity_timeline": timeline,
+                    "validation_results": validation_results,
+                    "onboarding_started_at": vendor.get("created_at"),
+                    "onboarding_completed_at": vendor.get("onboarding_completed_at"),
+                    "created_at": vendor.get("created_at", datetime.utcnow().isoformat()),
+                    "updated_at": vendor.get("updated_at", datetime.utcnow().isoformat()),
+                    "all_forms_completed": progress == 100,
+                    "progress_percentage": progress,
+                    "contact_person": vendor.get("contact_person"),
+                    "vendor_category": vendor.get("vendor_category"),
+                    "overall_confidence_score": vendor.get("overall_confidence_score"),
+                    "validated_at": vendor.get("validated_at"),
+                    "validated_by": vendor.get("validated_by")
+                }
+                
+                results.append(vendor_detail)
+                
+            except Exception as vendor_error:
+                logger.error(f"Failed to fetch details for vendor {vendor_id}: {str(vendor_error)}")
+                # Continue with other vendors
+                continue
+        
+        return results
+        
+    except Exception as e:
+        logger.error(f"Batch vendor details failed: {str(e)}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to retrieve batch vendor details: {str(e)}"
+        )
+
+
 @router.delete(
     "/vendors/{vendor_id}",
     summary="Delete vendor record",
@@ -361,7 +567,4 @@ async def get_dashboard_metrics():
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to calculate metrics: {str(e)}"
         )
-
-
-from datetime import datetime
 
