@@ -1,0 +1,47 @@
+# FastAPI and server
+fastapi==0.115.0
+uvicorn[standard]==0.32.0
+python-multipart==0.0.12
+
+# AGNO AgentOS
+agno
+
+# Azure Services
+azure-cosmos==4.7.0
+azure-storage-blob==12.23.1
+azure-ai-formrecognizer==3.3.3
+aiosmtplib==3.0.2
+openai>=1.55.3
+
+# Authentication & Security
+PyJWT==2.9.0
+passlib[bcrypt]==1.7.4
+python-jose[cryptography]==3.3.0
+
+# Data validation
+pydantic
+pydantic-settings
+email-validator
+
+# Utilities
+python-dotenv
+httpx
+aiofiles
+
+# Fuzzy matching for validation
+fuzzywuzzy
+python-Levenshtein
+
+# PDF generation
+reportlab==4.0.9
+
+# Testing
+pytest
+pytest-asyncio
+pytest-cov
+pytest-mock
+httpx
+
+# Monitoring
+prometheus-client
+

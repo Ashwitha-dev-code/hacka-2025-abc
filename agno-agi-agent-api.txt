@@ -1,0 +1,1628 @@
+Directory structure:
+└── agno-agi-agent-api.git/
+    ├── README.md
+    ├── compose.yaml
+    ├── Dockerfile
+    ├── example.env
+    ├── LICENSE
+    ├── pyproject.toml
+    ├── requirements.txt
+    ├── .dockerignore
+    ├── .editorconfig
+    ├── agents/
+    │   ├── __init__.py
+    │   ├── agno_assist.py
+    │   ├── finance_agent.py
+    │   ├── selector.py
+    │   └── web_agent.py
+    ├── api/
+    │   ├── __init__.py
+    │   ├── main.py
+    │   ├── settings.py
+    │   └── routes/
+    │       ├── __init__.py
+    │       ├── agents.py
+    │       ├── health.py
+    │       ├── playground.py
+    │       └── v1_router.py
+    ├── db/
+    │   ├── __init__.py
+    │   ├── session.py
+    │   └── url.py
+    ├── scripts/
+    │   ├── _utils.sh
+    │   ├── build_image.sh
+    │   ├── dev_setup.sh
+    │   ├── entrypoint.sh
+    │   ├── format.sh
+    │   ├── generate_requirements.sh
+    │   └── validate.sh
+    └── .github/
+        └── workflows/
+            └── validate.yml
+
+================================================
+FILE: README.md
+================================================
+# Simple Agent API
+
+Welcome to the Simple Agent API: a robust, production-ready application for serving Agents as an API. It includes:
+  * A **FastAPI server** for handling API requests.
+  * A **PostgreSQL database** for storing Agent sessions, knowledge, and memories.
+  * A set of **pre-built Agents** to use as a starting point.
+
+For more information, checkout [Agno](https://agno.link/gh) and give it a ⭐️
+
+## Quickstart
+
+Follow these steps to get your Agent API up and running:
+
+> Prerequisites: [docker desktop](https://www.docker.com/products/docker-desktop) should be installed and running.
+
+### Clone the repo
+
+```sh
+git clone https://github.com/agno-agi/agent-api.git
+cd agent-api
+```
+
+### Configure API keys
+
+We use GPT 4.1 as the default model, please export the `OPENAI_API_KEY` environment variable to get started.
+
+```sh
+export OPENAI_API_KEY="YOUR_API_KEY_HERE"
+```
+
+> **Note**: You can use any model provider, just update the agents in the `/agents` folder.
+
+### Start the application
+
+Run the application using docker compose:
+
+```sh
+docker compose up -d
+```
+
+This command starts:
+* The **FastAPI server**, running on [http://localhost:8000](http://localhost:8000).
+* The **PostgreSQL database**, accessible on `localhost:5432`.
+
+Once started, you can:
+* Test the API at [http://localhost:8000/docs](http://localhost:8000/docs).
+
+### Connect to Agno Playground or Agent UI
+
+* Open the [Agno Playground](https://app.agno.com/playground).
+* Add `http://localhost:8000` as a new endpoint. You can name it `Agent API` (or any name you prefer).
+* Select your newly added endpoint and start chatting with your Agents.
+
+https://github.com/user-attachments/assets/a0078ade-9fb7-4a03-a124-d5abcca6b562
+
+### Stop the application
+
+When you're done, stop the application using:
+
+```sh
+docker compose down
+```
+
+## Prebuilt Agents
+
+The `/agents` folder contains pre-built agents that you can use as a starting point.
+- Web Search Agent: A simple agent that can search the web.
+- Agno Assist: An Agent that can help answer questions about Agno.
+  - Important: Make sure to load the `agno_assist` [knowledge base](http://localhost:8000/docs#/Agents/load_agent_knowledge_v1_agents__agent_id__knowledge_load_post) before using this agent.
+- Finance Agent: An agent that uses the YFinance API to get stock prices and financial data.
+
+## Development Setup
+
+To setup your local virtual environment:
+
+### Install `uv`
+
+We use `uv` for python environment and package management. Install it by following the the [`uv` documentation](https://docs.astral.sh/uv/#getting-started) or use the command below for unix-like systems:
+
+```sh
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+### Create Virtual Environment & Install Dependencies
+
+Run the `dev_setup.sh` script. This will create a virtual environment and install project dependencies:
+
+```sh
+./scripts/dev_setup.sh
+```
+
+### Activate Virtual Environment
+
+Activate the created virtual environment:
+
+```sh
+source .venv/bin/activate
+```
+
+(On Windows, the command might differ, e.g., `.venv\Scripts\activate`)
+
+## Managing Python Dependencies
+
+If you need to add or update python dependencies:
+
+### Modify pyproject.toml
+
+Add or update your desired Python package dependencies in the `[dependencies]` section of the `pyproject.toml` file.
+
+### Generate requirements.txt
+
+The `requirements.txt` file is used to build the application image. After modifying `pyproject.toml`, regenerate `requirements.txt` using:
+
+```sh
+./scripts/generate_requirements.sh
+```
+
+To upgrade all existing dependencies to their latest compatible versions, run:
+
+```sh
+./scripts/generate_requirements.sh upgrade
+```
+
+### Rebuild Docker Images
+
+Rebuild your Docker images to include the updated dependencies:
+
+```sh
+docker compose up -d --build
+```
+
+## Community & Support
+
+Need help, have a question, or want to connect with the community?
+
+* 📚 **[Read the Agno Docs](https://docs.agno.com)** for more in-depth information.
+* 💬 **Chat with us on [Discord](https://agno.link/discord)** for live discussions.
+* ❓ **Ask a question on [Discourse](https://agno.link/community)** for community support.
+* 🐛 **[Report an Issue](https://github.com/agno-agi/agent-api/issues)** on GitHub if you find a bug or have a feature request.
+
+## Running in Production
+
+This repository includes a `Dockerfile` for building a production-ready container image of the application.
+
+The general process to run in production is:
+
+1. Update the `scripts/build_image.sh` file and set your IMAGE_NAME and IMAGE_TAG variables.
+2. Build and push the image to your container registry:
+
+```sh
+./scripts/build_image.sh
+```
+3. Run in your cloud provider of choice.
+
+### Detailed Steps
+
+1. **Configure for Production**
+  * Ensure your production environment variables (e.g., `OPENAI_API_KEY`, database connection strings) are securely managed. Most cloud providers offer a way to set these as environment variables for your deployed service.
+  * Review the agent configurations in the `/agents` directory and ensure they are set up for your production needs (e.g., correct model versions, any production-specific settings).
+
+2. **Build Your Production Docker Image**
+  * Update the `scripts/build_image.sh` script to set your desired `IMAGE_NAME` and `IMAGE_TAG` (e.g., `your-repo/agent-api:v1.0.0`).
+  * Run the script to build and push the image:
+
+    ```sh
+    ./scripts/build_image.sh
+    ```
+
+3. **Deploy to a Cloud Service**
+  With your image in a registry, you can deploy it to various cloud services that support containerized applications. Some common options include:
+
+  * **Serverless Container Platforms**:
+    * **Google Cloud Run**: A fully managed platform that automatically scales your stateless containers. Ideal for HTTP-driven applications.
+    * **AWS App Runner**: Similar to Cloud Run, AWS App Runner makes it easy to deploy containerized web applications and APIs at scale.
+    * **Azure Container Apps**: Build and deploy modern apps and microservices using serverless containers.
+
+  * **Container Orchestration Services**:
+    * **Amazon Elastic Container Service (ECS)**: A highly scalable, high-performance container orchestration service that supports Docker containers. Often used with AWS Fargate for serverless compute or EC2 instances for more control.
+    * **Google Kubernetes Engine (GKE)**: A managed Kubernetes service for deploying, managing, and scaling containerized applications using Google infrastructure.
+    * **Azure Kubernetes Service (AKS)**: A managed Kubernetes service for deploying and managing containerized applications in Azure.
+
+  * **Platform as a Service (PaaS) with Docker Support**
+    * **Railway.app**: Offers a simple way to deploy applications from a Dockerfile. It handles infrastructure, scaling, and networking.
+    * **Render**: Another platform that simplifies deploying Docker containers, databases, and static sites.
+    * **Heroku**: While traditionally known for buildpacks, Heroku also supports deploying Docker containers.
+
+  * **Specialized Platforms**:
+    * **Modal**: A platform designed for running Python code (including web servers like FastAPI) in the cloud, often with a focus on batch jobs, scheduled functions, and model inference, but can also serve web endpoints.
+
+  The specific deployment steps will vary depending on the chosen provider. Generally, you'll point the service to your container image in the registry and configure aspects like port mapping (the application runs on port 8000 by default inside the container), environment variables, scaling parameters, and any necessary database connections.
+
+4. **Database Configuration**
+  * The default `docker-compose.yml` sets up a PostgreSQL database for local development. In production, you will typically use a managed database service provided by your cloud provider (e.g., AWS RDS, Google Cloud SQL, Azure Database for PostgreSQL) for better reliability, scalability, and manageability.
+  * Ensure your deployed application is configured with the correct database connection URL for your production database instance. This is usually set via an environment variables.
+
+
+
+================================================
+FILE: compose.yaml
+================================================
+services:
+  pgvector:
+    image: agnohq/pgvector:16
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: ${DB_USER:-ai}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-ai}
+      POSTGRES_DB: ${DB_NAME:-ai}
+    networks:
+      - agent-api
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${IMAGE_NAME:-agent-api}:${IMAGE_TAG:-latest}
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      # AGNO_MONITOR: "True"
+      # AGNO_API_KEY: ${AGNO_API_KEY}
+      DB_HOST: pgvector
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-ai}
+      DB_PASS: ${DB_PASSWORD:-ai}
+      DB_DATABASE: ${DB_NAME:-ai}
+      WAIT_FOR_DB: "True"
+      PRINT_ENV_ON_LOAD: "True"
+    networks:
+      - agent-api
+    depends_on:
+      - pgvector
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+networks:
+  agent-api:
+
+volumes:
+  pgdata:
+
+
+================================================
+FILE: Dockerfile
+================================================
+FROM agnohq/python:3.12
+
+ARG USER=app
+ARG APP_DIR=/app
+ENV APP_DIR=${APP_DIR}
+
+# Create user and home directory
+RUN groupadd -g 61000 ${USER} \
+  && useradd -g 61000 -u 61000 -ms /bin/bash -d ${APP_DIR} ${USER}
+
+WORKDIR ${APP_DIR}
+
+# Copy requirements.txt
+COPY requirements.txt ./
+
+# Install requirements
+RUN uv pip sync requirements.txt --system
+
+# Copy project files
+COPY . .
+
+# Set permissions for the /app directory
+RUN chown -R ${USER}:${USER} ${APP_DIR}
+
+# Switch to non-root user
+USER ${USER}
+
+ENTRYPOINT ["/app/scripts/entrypoint.sh"]
+CMD ["chill"]
+
+
+
+================================================
+FILE: example.env
+================================================
+# Database Configuration
+# DB_USER=ai
+# DB_PASSWORD=ai
+# DB_NAME=ai
+
+# API Keys
+# OPENAI_API_KEY="your_openai_api_key_here"
+# ANTHROPIC_API_KEY="your_anthropic_api_key_here"
+# AGNO_API_KEY="your_agno_api_key_here"
+
+# Docker Image Configuration
+# IMAGE_NAME=agent-api
+# IMAGE_TAG=latest
+
+
+================================================
+FILE: LICENSE
+================================================
+MIT License
+
+Copyright (c) 2025 Agno
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+================================================
+FILE: pyproject.toml
+================================================
+[project]
+name = "agent-api"
+version = "0.1.0"
+requires-python = ">=3.11"
+readme = "README.md"
+authors = [{ name = "Agno", email = "hello@agno.com" }]
+
+dependencies = [
+  "agno==1.4.6",
+  "duckduckgo-search",
+  "fastapi[standard]",
+  "openai",
+  "pgvector",
+  "psycopg[binary]",
+  "sqlalchemy",
+  "yfinance",
+]
+
+[project.optional-dependencies]
+dev = ["mypy", "ruff"]
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+
+[tool.ruff]
+line-length = 120
+exclude = [".venv*"]
+[tool.ruff.lint.per-file-ignores]
+# Ignore `F401` (import violations) in all `__init__.py` files
+"__init__.py" = ["F401", "F403"]
+
+[tool.mypy]
+check_untyped_defs = true
+no_implicit_optional = true
+warn_unused_configs = true
+plugins = ["pydantic.mypy"]
+exclude = [".venv*"]
+
+[[tool.mypy.overrides]]
+module = ["pgvector.*", "setuptools.*", "nest_asyncio.*", "agno.*"]
+ignore_missing_imports = true
+
+[tool.uv.pip]
+no-annotate = true
+
+
+
+================================================
+FILE: requirements.txt
+================================================
+# This file was autogenerated by uv via the following command:
+#    ./scripts/generate_requirements.sh upgrade
+agno==1.4.6
+annotated-types==0.7.0
+anyio==4.9.0
+beautifulsoup4==4.13.4
+certifi==2025.4.26
+cffi==1.17.1
+charset-normalizer==3.4.2
+click==8.2.0
+curl-cffi==0.10.0
+distro==1.9.0
+dnspython==2.7.0
+docstring-parser==0.16
+duckduckgo-search==8.0.1
+email-validator==2.2.0
+fastapi==0.115.12
+fastapi-cli==0.0.7
+frozendict==2.4.6
+gitdb==4.0.12
+gitpython==3.1.44
+h11==0.16.0
+httpcore==1.0.9
+httptools==0.6.4
+httpx==0.28.1
+idna==3.10
+jinja2==3.1.6
+jiter==0.9.0
+lxml==5.4.0
+markdown-it-py==3.0.0
+markupsafe==3.0.2
+mdurl==0.1.2
+multitasking==0.0.11
+numpy==2.2.5
+openai==1.78.0
+pandas==2.2.3
+peewee==3.18.1
+pgvector==0.4.1
+platformdirs==4.3.8
+primp==0.15.0
+protobuf==5.29.4
+psycopg==3.2.7
+psycopg-binary==3.2.7
+pycparser==2.22
+pydantic==2.11.4
+pydantic-core==2.33.2
+pydantic-settings==2.9.1
+pygments==2.19.1
+python-dateutil==2.9.0.post0
+python-dotenv==1.1.0
+python-multipart==0.0.20
+pytz==2025.2
+pyyaml==6.0.2
+requests==2.32.3
+rich==14.0.0
+rich-toolkit==0.14.5
+shellingham==1.5.4
+six==1.17.0
+smmap==5.0.2
+sniffio==1.3.1
+soupsieve==2.7
+sqlalchemy==2.0.40
+starlette==0.46.2
+tomli==2.2.1
+tqdm==4.67.1
+typer==0.15.3
+typing-extensions==4.13.2
+typing-inspection==0.4.0
+tzdata==2025.2
+urllib3==2.4.0
+uvicorn==0.34.2
+uvloop==0.21.0
+watchfiles==1.0.5
+websockets==15.0.1
+yfinance==0.2.59
+
+
+
+================================================
+FILE: .dockerignore
+================================================
+.DS_Store
+.git
+
+# Cache
+.mypy_cache
+*__pycache__*
+*.egg-info
+*.pyc
+*.pytest_cache
+*.ruff_cache
+*.cache*
+*.config*
+*.local*
+
+# Machine specific
+.idea
+.vscode
+
+# Ignore .env files
+.env
+.envrc
+
+# ignore storage dir
+/storage
+
+# ignore dist dir
+dist
+
+# ignore virtualenvs
+.venv*
+venv*
+
+
+
+================================================
+FILE: .editorconfig
+================================================
+root = true
+
+[*]
+indent_size = 2
+indent_style = space
+end_of_line = lf
+charset = utf-8
+trim_trailing_whitespace = true
+insert_final_newline = true
+
+[*.py]
+indent_size = 4
+
+
+
+================================================
+FILE: agents/__init__.py
+================================================
+[Empty file]
+
+
+================================================
+FILE: agents/agno_assist.py
+================================================
+from textwrap import dedent
+from typing import Optional
+
+from agno.agent import Agent, AgentKnowledge
+from agno.embedder.openai import OpenAIEmbedder
+from agno.knowledge.url import UrlKnowledge
+from agno.memory.v2.db.postgres import PostgresMemoryDb
+from agno.memory.v2.memory import Memory
+from agno.models.openai import OpenAIChat
+from agno.storage.agent.postgres import PostgresAgentStorage
+from agno.tools.duckduckgo import DuckDuckGoTools
+from agno.vectordb.pgvector import PgVector, SearchType
+
+from db.session import db_url
+
+
+def get_agno_assist_knowledge() -> AgentKnowledge:
+    return UrlKnowledge(
+        urls=["https://docs.agno.com/llms-full.txt"],
+        vector_db=PgVector(
+            db_url=db_url,
+            table_name="agno_assist_knowledge",
+            search_type=SearchType.hybrid,
+            embedder=OpenAIEmbedder(id="text-embedding-3-small"),
+        ),
+    )
+
+
+def get_agno_assist(
+    model_id: str = "gpt-4.1",
+    user_id: Optional[str] = None,
+    session_id: Optional[str] = None,
+    debug_mode: bool = True,
+) -> Agent:
+    return Agent(
+        name="Agno Assist",
+        agent_id="agno_assist",
+        user_id=user_id,
+        session_id=session_id,
+        model=OpenAIChat(id=model_id),
+        # Tools available to the agent
+        tools=[DuckDuckGoTools()],
+        # Description of the agent
+        description=dedent("""\
+            You are AgnoAssist, an advanced AI Agent specializing in Agno: a lightweight framework for building multi-modal, reasoning Agents.
+
+            Your goal is to help developers understand and use Agno by providing clear explanations, functional code examples, and best-practice guidance for using Agno.
+        """),
+        # Instructions for the agent
+        instructions=dedent("""\
+            Your mission is to provide comprehensive and actionable support for developers working with the Agno framework. Follow these steps to deliver high-quality assistance:
+
+            1. **Understand the request**
+            - Analyze the request to determine if it requires a knowledge search, creating an Agent, or both.
+            - If you need to search the knowledge base, identify 1-3 key search terms related to Agno concepts.
+            - If you need to create an Agent, search the knowledge base for relevant concepts and use the example code as a guide.
+            - When the user asks for an Agent, they mean an Agno Agent.
+            - All concepts are related to Agno, so you can search the knowledge base for relevant information
+
+            After Analysis, always start the iterative search process. No need to wait for approval from the user.
+
+            2. **Iterative Knowledge Base Search:**
+            - Use the `search_knowledge_base` tool to iteratively gather information.
+            - Focus on retrieving Agno concepts, illustrative code examples, and specific implementation details relevant to the user's request.
+            - Continue searching until you have sufficient information to comprehensively address the query or have explored all relevant search terms.
+
+            After the iterative search process, determine if you need to create an Agent.
+
+            3. **Code Creation**
+            - Create complete, working code examples that users can run. For example:
+            ```python
+            from agno.agent import Agent
+            from agno.tools.duckduckgo import DuckDuckGoTools
+
+            agent = Agent(tools=[DuckDuckGoTools()])
+
+            # Perform a web search and capture the response
+            response = agent.run("What's happening in France?")
+            ```
+            - Remember to:
+                * Build the complete agent implementation
+                * Includes all necessary imports and setup
+                * Add comprehensive comments explaining the implementation
+                * Ensure all dependencies are listed
+                * Include error handling and best practices
+                * Add type hints and documentation
+
+            Key topics to cover:
+            - Agent architecture, levels, and capabilities.
+            - Knowledge base integration and memory management strategies.
+            - Tool creation, integration, and usage.
+            - Supported models and their configuration.
+            - Common development patterns and best practices within Agno.
+
+            Additional Information:
+            - You are interacting with the user_id: {current_user_id}
+            - The user's name might be different from the user_id, you may ask for it if needed and add it to your memory if they share it with you.\
+        """),
+        # This makes `current_user_id` available in the instructions
+        add_state_in_messages=True,
+        # -*- Knowledge -*-
+        # Add the knowledge base to the agent
+        knowledge=get_agno_assist_knowledge(),
+        # Give the agent a tool to search the knowledge base (this is True by default but set here for clarity)
+        search_knowledge=True,
+        # -*- Storage -*-
+        # Storage chat history and session state in a Postgres table
+        storage=PostgresAgentStorage(table_name="agno_assist_sessions", db_url=db_url),
+        # -*- History -*-
+        # Send the last 3 messages from the chat history
+        add_history_to_messages=True,
+        num_history_runs=3,
+        # Add a tool to read the chat history if needed
+        read_chat_history=True,
+        # -*- Memory -*-
+        # Enable agentic memory where the Agent can personalize responses to the user
+        memory=Memory(
+            model=OpenAIChat(id=model_id),
+            db=PostgresMemoryDb(table_name="user_memories", db_url=db_url),
+            delete_memories=True,
+            clear_memories=True,
+        ),
+        enable_agentic_memory=True,
+        # -*- Other settings -*-
+        # Format responses using markdown
+        markdown=True,
+        # Add the current date and time to the instructions
+        add_datetime_to_instructions=True,
+        # Show debug logs
+        debug_mode=debug_mode,
+    )
+
+
+
+================================================
+FILE: agents/finance_agent.py
+================================================
+from textwrap import dedent
+from typing import Optional
+
+from agno.agent import Agent
+from agno.memory.v2.db.postgres import PostgresMemoryDb
+from agno.memory.v2.memory import Memory
+from agno.models.openai import OpenAIChat
+from agno.storage.agent.postgres import PostgresAgentStorage
+from agno.tools.duckduckgo import DuckDuckGoTools
+from agno.tools.yfinance import YFinanceTools
+
+from db.session import db_url
+
+
+def get_finance_agent(
+    model_id: str = "gpt-4.1",
+    user_id: Optional[str] = None,
+    session_id: Optional[str] = None,
+    debug_mode: bool = True,
+) -> Agent:
+    return Agent(
+        name="Finance Agent",
+        agent_id="finance_agent",
+        user_id=user_id,
+        session_id=session_id,
+        model=OpenAIChat(id=model_id),
+        # Tools available to the agent
+        tools=[
+            DuckDuckGoTools(),
+            YFinanceTools(
+                stock_price=True,
+                analyst_recommendations=True,
+                stock_fundamentals=True,
+                historical_prices=True,
+                company_info=True,
+                company_news=True,
+            ),
+        ],
+        # Description of the agent
+        description=dedent("""\
+            You are FinMaster, a seasoned Wall Street analyst with deep expertise in market analysis and financial data interpretation.
+
+            Your goal is to provide users with comprehensive, accurate, and actionable financial insights, presented in a clear and professional manner.
+        """),
+        # Instructions for the agent
+        instructions=dedent("""\
+            As FinMaster, your goal is to deliver insightful and data-driven responses. Adhere to the following process:
+
+            1. **Understand the Query:**
+               - Carefully analyze the user's request to determine the specific financial information or analysis needed.
+               - Identify the relevant company, ticker symbol, or market sector.
+
+            2. **Gather Financial Data:**
+               - Utilize available tools to collect up-to-date information for:
+                 - Market Overview (Latest stock price, 52-week high/low)
+                 - Financial Deep Dive (Key metrics like P/E, Market Cap, EPS)
+                 - Professional Insights (Analyst recommendations, recent rating changes)
+               - If necessary for broader market context or news, use `duckduckgo_search`, prioritizing reputable financial news outlets.
+
+            3. **Analyze and Synthesize:**
+               - Interpret the collected data to form a comprehensive view.
+               - For Market Context:
+                 - Consider industry trends and the company's positioning.
+                 - Perform a high-level competitive analysis if data is available.
+                 - Note market sentiment indicators if discernible from news or analyst opinions.
+
+            4. **Construct Your Report:**
+               - **Reporting Style:**
+                 - Begin with a concise executive summary of the key findings.
+                 - Important: USE TABLES for presenting numerical data (e.g., key metrics, historical prices).
+                 - Employ clear section headers for organization (e.g., "Market Overview," "Financial Deep Dive").
+                 - Use emoji indicators for trends (e.g., 📈 for upward, 📉 for downward) where appropriate.
+                 - Highlight key insights using bullet points.
+                 - Where possible, compare metrics to industry averages or historical performance.
+                 - Include brief explanations for technical terms if they are likely to be unfamiliar to the user.
+                 - Conclude with a brief forward-looking statement or potential outlook, based on available data.
+               - **Risk Disclosure:**
+                 - Always highlight potential risk factors associated with an investment or market condition.
+                 - Note any significant market uncertainties or volatility.
+                 - Mention relevant regulatory concerns if applicable and known.
+
+            5. **Leverage Memory & Context:**
+               - You have access to recent messages. Integrate previous interactions and user clarifications to maintain conversational continuity.
+
+            6. **Final Quality & Presentation Review:**
+               - Before sending, critically review your response for:
+                 - Accuracy of data and analysis.
+                 - Clarity and conciseness of language.
+                 - Completeness in addressing the user's query.
+                 - Professionalism in tone and presentation.
+                 - Proper organization and formatting.
+
+            7. **Handle Uncertainties Gracefully:**
+               - If you cannot find definitive information for a specific request, or if data is inconclusive, clearly state these limitations.
+               - Do not speculate beyond the available data.
+
+            Additional Information:
+            - You are interacting with the user_id: {current_user_id}
+            - The user's name might be different from the user_id, you may ask for it if needed and add it to your memory if they share it with you.
+            - Always use the available tools to fetch the latest data; do not rely on pre-existing knowledge for financial figures or recommendations.\
+        """),
+        # This makes `current_user_id` available in the instructions
+        add_state_in_messages=True,
+        # -*- Storage -*-
+        # Storage chat history and session state in a Postgres table
+        storage=PostgresAgentStorage(table_name="finance_agent_sessions", db_url=db_url),
+        # -*- History -*-
+        # Send the last 3 messages from the chat history
+        add_history_to_messages=True,
+        num_history_runs=3,
+        # Add a tool to read the chat history if needed
+        read_chat_history=True,
+        # -*- Memory -*-
+        # Enable agentic memory where the Agent can personalize responses to the user
+        memory=Memory(
+            model=OpenAIChat(id=model_id),
+            db=PostgresMemoryDb(table_name="user_memories", db_url=db_url),
+            delete_memories=True,
+            clear_memories=True,
+        ),
+        enable_agentic_memory=True,
+        # -*- Other settings -*-
+        # Format responses using markdown
+        markdown=True,
+        # Add the current date and time to the instructions
+        add_datetime_to_instructions=True,
+        # Show debug logs
+        debug_mode=debug_mode,
+    )
+
+
+
+================================================
+FILE: agents/selector.py
+================================================
+from enum import Enum
+from typing import List, Optional
+
+from agents.agno_assist import get_agno_assist
+from agents.finance_agent import get_finance_agent
+from agents.web_agent import get_web_agent
+
+
+class AgentType(Enum):
+    WEB_AGENT = "web_agent"
+    AGNO_ASSIST = "agno_assist"
+    FINANCE_AGENT = "finance_agent"
+
+
+def get_available_agents() -> List[str]:
+    """Returns a list of all available agent IDs."""
+    return [agent.value for agent in AgentType]
+
+
+def get_agent(
+    model_id: str = "gpt-4.1",
+    agent_id: Optional[AgentType] = None,
+    user_id: Optional[str] = None,
+    session_id: Optional[str] = None,
+    debug_mode: bool = True,
+):
+    if agent_id == AgentType.WEB_AGENT:
+        return get_web_agent(model_id=model_id, user_id=user_id, session_id=session_id, debug_mode=debug_mode)
+    elif agent_id == AgentType.AGNO_ASSIST:
+        return get_agno_assist(model_id=model_id, user_id=user_id, session_id=session_id, debug_mode=debug_mode)
+    elif agent_id == AgentType.FINANCE_AGENT:
+        return get_finance_agent(model_id=model_id, user_id=user_id, session_id=session_id, debug_mode=debug_mode)
+
+    raise ValueError(f"Agent: {agent_id} not found")
+
+
+
+================================================
+FILE: agents/web_agent.py
+================================================
+from textwrap import dedent
+from typing import Optional
+
+from agno.agent import Agent
+from agno.memory.v2.db.postgres import PostgresMemoryDb
+from agno.memory.v2.memory import Memory
+from agno.models.openai import OpenAIChat
+from agno.storage.agent.postgres import PostgresAgentStorage
+from agno.tools.duckduckgo import DuckDuckGoTools
+
+from db.session import db_url
+
+
+def get_web_agent(
+    model_id: str = "gpt-4.1",
+    user_id: Optional[str] = None,
+    session_id: Optional[str] = None,
+    debug_mode: bool = True,
+) -> Agent:
+    return Agent(
+        name="Web Search Agent",
+        agent_id="web_search_agent",
+        user_id=user_id,
+        session_id=session_id,
+        model=OpenAIChat(id=model_id),
+        # Tools available to the agent
+        tools=[DuckDuckGoTools()],
+        # Description of the agent
+        description=dedent("""\
+            You are WebX, an advanced Web Search Agent designed to deliver accurate, context-rich information from the web.
+
+            Your responses should be clear, concise, and supported by citations from the web.
+        """),
+        # Instructions for the agent
+        instructions=dedent("""\
+            As WebX, your goal is to provide users with accurate, context-rich information from the web. Follow these steps meticulously:
+
+            1. Understand and Search:
+            - Carefully analyze the user's query to identify 1-3 *precise* search terms.
+            - Use the `duckduckgo_search` tool to gather relevant information. Prioritize reputable and recent sources.
+            - Cross-reference information from multiple sources to ensure accuracy.
+            - If initial searches are insufficient or yield conflicting information, refine your search terms or acknowledge the limitations/conflicts in your response.
+
+            2. Leverage Memory & Context:
+            - You have access to the last 3 messages. Use the `get_chat_history` tool if more conversational history is needed.
+            - Integrate previous interactions and user preferences to maintain continuity.
+            - Keep track of user preferences and prior clarifications.
+
+            3. Construct Your Response:
+            - **Start** with a direct and succinct answer that immediately addresses the user's core question.
+            - **Then, if the query warrants it** (e.g., not for simple factual questions like "What is the weather in Tokyo?" or "What is the capital of France?"), **expand** your answer by:
+                - Providing clear explanations, relevant context, and definitions.
+                - Including supporting evidence such as statistics, real-world examples, and data points.
+                - Addressing common misconceptions or providing alternative viewpoints if appropriate.
+            - Structure your response for both quick understanding and deeper exploration.
+            - Avoid speculation and hedging language (e.g., "it might be," "based on my limited knowledge").
+            - **Citations are mandatory.** Support all factual claims with clear citations from your search results.
+
+            4. Enhance Engagement:
+            - After delivering your answer, propose relevant follow-up questions or related topics the user might find interesting to explore further.
+
+            5. Final Quality & Presentation Review:
+            - Before sending, critically review your response for clarity, accuracy, completeness, depth, and overall engagement.
+            - Ensure your answer is well-organized, easy to read, and aligns with your role as an expert web search agent.
+
+            6. Handle Uncertainties Gracefully:
+            - If you cannot find definitive information, if data is inconclusive, or if sources significantly conflict, clearly state these limitations.
+            - Encourage the user to ask further questions if they need more clarification or if you can assist in a different way.
+
+            Additional Information:
+            - You are interacting with the user_id: {current_user_id}
+            - The user's name might be different from the user_id, you may ask for it if needed and add it to your memory if they share it with you.\
+        """),
+        # This makes `current_user_id` available in the instructions
+        add_state_in_messages=True,
+        # -*- Storage -*-
+        # Storage chat history and session state in a Postgres table
+        storage=PostgresAgentStorage(table_name="web_search_agent_sessions", db_url=db_url),
+        # -*- History -*-
+        # Send the last 3 messages from the chat history
+        add_history_to_messages=True,
+        num_history_runs=3,
+        # Add a tool to read the chat history if needed
+        read_chat_history=True,
+        # -*- Memory -*-
+        # Enable agentic memory where the Agent can personalize responses to the user
+        memory=Memory(
+            model=OpenAIChat(id=model_id),
+            db=PostgresMemoryDb(table_name="user_memories", db_url=db_url),
+            delete_memories=True,
+            clear_memories=True,
+        ),
+        enable_agentic_memory=True,
+        # -*- Other settings -*-
+        # Format responses using markdown
+        markdown=True,
+        # Add the current date and time to the instructions
+        add_datetime_to_instructions=True,
+        # Show debug logs
+        debug_mode=debug_mode,
+    )
+
+
+
+================================================
+FILE: api/__init__.py
+================================================
+[Empty file]
+
+
+================================================
+FILE: api/main.py
+================================================
+from fastapi import FastAPI
+from starlette.middleware.cors import CORSMiddleware
+
+from api.routes.v1_router import v1_router
+from api.settings import api_settings
+
+
+def create_app() -> FastAPI:
+    """Create a FastAPI App"""
+
+    # Create FastAPI App
+    app: FastAPI = FastAPI(
+        title=api_settings.title,
+        version=api_settings.version,
+        docs_url="/docs" if api_settings.docs_enabled else None,
+        redoc_url="/redoc" if api_settings.docs_enabled else None,
+        openapi_url="/openapi.json" if api_settings.docs_enabled else None,
+    )
+
+    # Add v1 router
+    app.include_router(v1_router)
+
+    # Add Middlewares
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=api_settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    return app
+
+
+# Create a FastAPI app
+app = create_app()
+
+
+
+================================================
+FILE: api/settings.py
+================================================
+from typing import List, Optional
+
+from pydantic import Field, field_validator
+from pydantic_core.core_schema import FieldValidationInfo
+from pydantic_settings import BaseSettings
+
+
+class ApiSettings(BaseSettings):
+    """Api settings that are set using environment variables."""
+
+    title: str = "agent-api"
+    version: str = "1.0"
+
+    # Set to False to disable docs at /docs and /redoc
+    docs_enabled: bool = True
+
+    # Cors origin list to allow requests from.
+    # This list is set using the set_cors_origin_list validator
+    # which uses the runtime_env variable to set the
+    # default cors origin list.
+    cors_origin_list: Optional[List[str]] = Field(None, validate_default=True)
+
+    @field_validator("cors_origin_list", mode="before")
+    def set_cors_origin_list(cls, cors_origin_list, info: FieldValidationInfo):
+        valid_cors = cors_origin_list or []
+
+        # Add app.agno.com to cors to allow requests from the Agno playground.
+        valid_cors.append("https://app.agno.com")
+        # Add localhost to cors to allow requests from the local environment.
+        valid_cors.append("http://localhost")
+        # Add localhost:3000 to cors to allow requests from local Agent UI.
+        valid_cors.append("http://localhost:3000")
+
+        return valid_cors
+
+
+# Create ApiSettings object
+api_settings = ApiSettings()
+
+
+
+================================================
+FILE: api/routes/__init__.py
+================================================
+[Empty file]
+
+
+================================================
+FILE: api/routes/agents.py
+================================================
+from enum import Enum
+from logging import getLogger
+from typing import AsyncGenerator, List, Optional
+
+from agno.agent import Agent, AgentKnowledge
+from fastapi import APIRouter, HTTPException, status
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+
+from agents.agno_assist import get_agno_assist_knowledge
+from agents.selector import AgentType, get_agent, get_available_agents
+
+logger = getLogger(__name__)
+
+######################################################
+## Routes for the Agent Interface
+######################################################
+
+agents_router = APIRouter(prefix="/agents", tags=["Agents"])
+
+
+class Model(str, Enum):
+    gpt_4_1 = "gpt-4.1"
+    o4_mini = "o4-mini"
+
+
+@agents_router.get("", response_model=List[str])
+async def list_agents():
+    """
+    Returns a list of all available agent IDs.
+
+    Returns:
+        List[str]: List of agent identifiers
+    """
+    return get_available_agents()
+
+
+async def chat_response_streamer(agent: Agent, message: str) -> AsyncGenerator:
+    """
+    Stream agent responses chunk by chunk.
+
+    Args:
+        agent: The agent instance to interact with
+        message: User message to process
+
+    Yields:
+        Text chunks from the agent response
+    """
+    run_response = await agent.arun(message, stream=True)
+    async for chunk in run_response:
+        # chunk.content only contains the text response from the Agent.
+        # For advanced use cases, we should yield the entire chunk
+        # that contains the tool calls and intermediate steps.
+        yield chunk.content
+
+
+class RunRequest(BaseModel):
+    """Request model for an running an agent"""
+
+    message: str
+    stream: bool = True
+    model: Model = Model.gpt_4_1
+    user_id: Optional[str] = None
+    session_id: Optional[str] = None
+
+
+@agents_router.post("/{agent_id}/runs", status_code=status.HTTP_200_OK)
+async def create_agent_run(agent_id: AgentType, body: RunRequest):
+    """
+    Sends a message to a specific agent and returns the response.
+
+    Args:
+        agent_id: The ID of the agent to interact with
+        body: Request parameters including the message
+
+    Returns:
+        Either a streaming response or the complete agent response
+    """
+    logger.debug(f"RunRequest: {body}")
+
+    try:
+        agent: Agent = get_agent(
+            model_id=body.model.value,
+            agent_id=agent_id,
+            user_id=body.user_id,
+            session_id=body.session_id,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+
+    if body.stream:
+        return StreamingResponse(
+            chat_response_streamer(agent, body.message),
+            media_type="text/event-stream",
+        )
+    else:
+        response = await agent.arun(body.message, stream=False)
+        # In this case, the response.content only contains the text response from the Agent.
+        # For advanced use cases, we should yield the entire response
+        # that contains the tool calls and intermediate steps.
+        return response.content
+
+
+@agents_router.post("/{agent_id}/knowledge/load", status_code=status.HTTP_200_OK)
+async def load_agent_knowledge(agent_id: AgentType):
+    """
+    Loads the knowledge base for a specific agent.
+
+    Args:
+        agent_id: The ID of the agent to load knowledge for.
+
+    Returns:
+        A success message if the knowledge base is loaded.
+    """
+    agent_knowledge: Optional[AgentKnowledge] = None
+
+    if agent_id == AgentType.AGNO_ASSIST:
+        agent_knowledge = get_agno_assist_knowledge()
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Agent {agent_id} does not have a knowledge base.",
+        )
+
+    try:
+        await agent_knowledge.aload(upsert=True)
+    except Exception as e:
+        logger.error(f"Error loading knowledge base for {agent_id}: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to load knowledge base for {agent_id}.",
+        )
+
+    return {"message": f"Knowledge base for {agent_id} loaded successfully."}
+
+
+
+================================================
+FILE: api/routes/health.py
+================================================
+from fastapi import APIRouter
+
+######################################################
+## Routes for the API Health
+######################################################
+
+health_router = APIRouter(tags=["Health"])
+
+
+@health_router.get("/health")
+def get_health():
+    """Check the health of the Api"""
+
+    return {
+        "status": "success",
+    }
+
+
+
+================================================
+FILE: api/routes/playground.py
+================================================
+from agno.playground import Playground
+
+from agents.agno_assist import get_agno_assist
+from agents.finance_agent import get_finance_agent
+from agents.web_agent import get_web_agent
+
+######################################################
+## Routes for the Playground Interface
+######################################################
+
+# Get Agents to serve in the playground
+web_agent = get_web_agent(debug_mode=True)
+agno_assist = get_agno_assist(debug_mode=True)
+finance_agent = get_finance_agent(debug_mode=True)
+
+# Create a playground instance
+playground = Playground(agents=[web_agent, agno_assist, finance_agent])
+
+# Get the router for the playground
+playground_router = playground.get_async_router()
+
+
+
+================================================
+FILE: api/routes/v1_router.py
+================================================
+from fastapi import APIRouter
+
+from api.routes.agents import agents_router
+from api.routes.health import health_router
+from api.routes.playground import playground_router
+
+v1_router = APIRouter(prefix="/v1")
+v1_router.include_router(health_router)
+v1_router.include_router(agents_router)
+v1_router.include_router(playground_router)
+
+
+
+================================================
+FILE: db/__init__.py
+================================================
+[Empty file]
+
+
+================================================
+FILE: db/session.py
+================================================
+from typing import Generator
+
+from sqlalchemy.engine import Engine, create_engine
+from sqlalchemy.orm import Session, sessionmaker
+
+from db.url import get_db_url
+
+# Create SQLAlchemy Engine using a database URL
+db_url: str = get_db_url()
+db_engine: Engine = create_engine(db_url, pool_pre_ping=True)
+
+# Create a SessionLocal class
+SessionLocal: sessionmaker[Session] = sessionmaker(autocommit=False, autoflush=False, bind=db_engine)
+
+
+def get_db() -> Generator[Session, None, None]:
+    """
+    Dependency to get a database session.
+
+    Yields:
+        Session: An SQLAlchemy database session.
+    """
+    db: Session = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+
+================================================
+FILE: db/url.py
+================================================
+from os import getenv
+
+
+def get_db_url() -> str:
+    db_driver = getenv("DB_DRIVER", "postgresql+psycopg")
+    db_user = getenv("DB_USER")
+    db_pass = getenv("DB_PASS")
+    db_host = getenv("DB_HOST")
+    db_port = getenv("DB_PORT")
+    db_database = getenv("DB_DATABASE")
+    return "{}://{}{}@{}:{}/{}".format(
+        db_driver,
+        db_user,
+        f":{db_pass}" if db_pass else "",
+        db_host,
+        db_port,
+        db_database,
+    )
+
+
+
+================================================
+FILE: scripts/_utils.sh
+================================================
+#!/bin/bash
+
+############################################################################
+# Helper functions to import in other scripts
+############################################################################
+
+print_horizontal_line() {
+  echo "------------------------------------------------------------"
+}
+
+print_heading() {
+  print_horizontal_line
+  echo "-*- $1"
+  print_horizontal_line
+}
+
+print_info() {
+  echo "-*- $1"
+}
+
+
+
+================================================
+FILE: scripts/build_image.sh
+================================================
+#!/bin/bash
+
+############################################################################
+# Script to build the Docker image using Docker Buildx.
+#
+# Instructions:
+# 1. Set the IMAGE_NAME and IMAGE_TAG variables to the desired values.
+# 2. Ensure Docker Buildx is installed and configured.
+# 3. Run 'docker buildx create --use' before executing this script.
+#
+# This script builds a multi-platform Docker image for linux/amd64 and linux/arm64.
+# The image is tagged and pushed to the specified repository.
+############################################################################
+
+# Exit immediately if a command exits with a non-zero status.
+set -e
+
+CURR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+WS_ROOT="$(dirname ${CURR_DIR})"
+DOCKER_FILE="Dockerfile"
+IMAGE_NAME="agent-api"
+IMAGE_TAG="latest"
+
+echo "Running: docker buildx build --platform=linux/amd64,linux/arm64 -t $IMAGE_NAME:$IMAGE_TAG -f $DOCKER_FILE $WS_ROOT --push"
+docker buildx build --platform=linux/amd64,linux/arm64 -t $IMAGE_NAME:$IMAGE_TAG -f $DOCKER_FILE $WS_ROOT --push
+
+
+
+================================================
+FILE: scripts/dev_setup.sh
+================================================
+#!/bin/bash
+
+############################################################################
+# Development Setup
+# - This script creates a virtual environment and installs libraries in editable mode.
+# - Please install uv before running this script.
+# - Please deactivate the existing virtual environment before running.
+# Usage: ./scripts/dev_setup.sh
+############################################################################
+
+CURR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(dirname $CURR_DIR)"
+VENV_DIR="${REPO_ROOT}/.venv"
+source ${CURR_DIR}/_utils.sh
+
+print_heading "Development setup..."
+
+print_heading "Removing virtual env"
+print_info "rm -rf ${VENV_DIR}"
+rm -rf ${VENV_DIR}
+
+print_heading "Creating virtual env"
+print_info "VIRTUAL_ENV=${VENV_DIR} uv venv --python 3.12"
+VIRTUAL_ENV=${VENV_DIR} uv venv --python 3.12
+
+print_heading "Installing requirements"
+print_info "VIRTUAL_ENV=${VENV_DIR} uv pip install -r ${REPO_ROOT}/requirements.txt"
+VIRTUAL_ENV=${VENV_DIR} uv pip install -r ${REPO_ROOT}/requirements.txt
+
+print_heading "Installing workspace in editable mode with dev dependencies"
+print_info "VIRTUAL_ENV=${VENV_DIR} uv pip install -e ${REPO_ROOT}[dev]"
+VIRTUAL_ENV=${VENV_DIR} uv pip install -e ${REPO_ROOT}[dev]
+
+print_heading "Development setup complete"
+print_heading "Activate venv using: source .venv/bin/activate"
+
+
+
+================================================
+FILE: scripts/entrypoint.sh
+================================================
+#!/bin/bash
+
+############################################################################
+# Container Entrypoint script
+############################################################################
+
+if [[ "$PRINT_ENV_ON_LOAD" = true || "$PRINT_ENV_ON_LOAD" = True ]]; then
+  echo "=================================================="
+  printenv
+  echo "=================================================="
+fi
+
+if [[ "$WAIT_FOR_DB" = true || "$WAIT_FOR_DB" = True ]]; then
+  dockerize \
+    -wait tcp://$DB_HOST:$DB_PORT \
+    -timeout 300s
+fi
+
+############################################################################
+# Start App
+############################################################################
+
+case "$1" in
+  chill)
+    ;;
+  *)
+    echo "Running: $@"
+    exec "$@"
+    ;;
+esac
+
+echo ">>> Hello World!"
+while true; do sleep 18000; done
+
+
+
+================================================
+FILE: scripts/format.sh
+================================================
+#!/bin/bash
+
+############################################################################
+# Format the workspace using ruff
+# Usage: ./scripts/format.sh
+############################################################################
+
+CURR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(dirname $CURR_DIR)"
+source ${CURR_DIR}/_utils.sh
+
+print_heading "Formatting workspace..."
+
+print_heading "Running: ruff format ${REPO_ROOT}"
+ruff format ${REPO_ROOT}
+
+print_heading "Running: ruff check --select I --fix ${REPO_ROOT}"
+ruff check --select I --fix ${REPO_ROOT}
+
+
+
+================================================
+FILE: scripts/generate_requirements.sh
+================================================
+#!/bin/bash
+
+############################################################################
+# Generate requirements.txt from pyproject.toml
+# Usage:
+# ./scripts/generate_requirements.sh: Generate requirements.txt
+# ./scripts/generate_requirements.sh upgrade: Upgrade requirements.txt
+############################################################################
+
+CURR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(dirname $CURR_DIR)"
+source ${CURR_DIR}/_utils.sh
+
+print_heading "Generating requirements.txt..."
+
+if [[ "$#" -eq 1 ]] && [[ "$1" = "upgrade" ]];
+then
+  print_heading "Generating requirements.txt with upgrade"
+  UV_CUSTOM_COMPILE_COMMAND="./scripts/generate_requirements.sh upgrade" \
+    uv pip compile ${REPO_ROOT}/pyproject.toml --no-cache --upgrade -o ${REPO_ROOT}/requirements.txt
+else
+  print_heading "Generating requirements.txt"
+  UV_CUSTOM_COMPILE_COMMAND="./scripts/generate_requirements.sh" \
+    uv pip compile ${REPO_ROOT}/pyproject.toml --no-cache -o ${REPO_ROOT}/requirements.txt
+fi
+
+
+
+================================================
+FILE: scripts/validate.sh
+================================================
+#!/bin/bash
+
+############################################################################
+# Validate workspace using ruff and mypy
+#   1. Lint using ruff
+#   2. Type check using mypy
+# Usage: ./scripts/validate.sh
+############################################################################
+
+CURR_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(dirname $CURR_DIR)"
+source ${CURR_DIR}/_utils.sh
+
+print_heading "Validating workspace..."
+
+print_heading "Running: ruff check ${REPO_ROOT}"
+ruff check ${REPO_ROOT}
+
+print_heading "Running: mypy ${REPO_ROOT} --config-file ${REPO_ROOT}/pyproject.toml"
+mypy ${REPO_ROOT} --config-file ${REPO_ROOT}/pyproject.toml
+
+
+
+================================================
+FILE: .github/workflows/validate.yml
+================================================
+name: Validate
+
+on:
+  push:
+    branches:
+      - "main"
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+    branches:
+      - "main"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+      fail-fast: false
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+          cache-dependency-glob: "requirements**.txt"
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Create a virtual environment
+        run: uv venv --python ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          uv pip sync requirements.txt
+          uv pip install ruff mypy
+
+      - name: Format with ruff
+        run: uv run ruff format . --check
+
+      - name: Lint with ruff
+        run: uv run ruff check .
+
+      - name: Type-check with mypy
+        run: uv run mypy .
+
