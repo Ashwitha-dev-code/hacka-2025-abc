@@ -249,7 +249,7 @@ If nothing works, you can temporarily hardcode values (NOT for production!):
 **backend/app/core/config.py** - Add defaults:
 ```python
 COSMOS_ENDPOINT: str = "https://techtribe-cosmosdb.documents.azure.com:443/"
-COSMOS_KEY: str = "EYOnYKqgZQoRADhMw47gJktoFQcca3g4VgxWnvF7husiirjEANdthoOENeCZCPf8qhIbHZRu4h4ZACDb7HtYKw=="
+COSMOS_KEY: str = "<YOUR_COSMOS_KEY_HERE>"
 # ... etc
 ```
 

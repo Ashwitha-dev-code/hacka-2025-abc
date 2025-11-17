@@ -76,3 +76,8 @@ logs/
 demo.mp4
 mock-data/*.mp4
 
+# Personal notes/logs with secrets
+Richardson.md
+Sreekanth.md
+testsprite_tests/tmp/prd_files/
+

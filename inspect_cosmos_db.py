@@ -20,7 +20,7 @@ if sys.platform == 'win32':
 
 # Cosmos DB Configuration (from env.md)
 COSMOS_ENDPOINT = "https://techtribe-cosmosdb.documents.azure.com:443/"
-COSMOS_KEY = "EYOnYKqgZQoRADhMw47gJktoFQcca3g4VgxWnvF7husiirjEANdthoOENeCZCPf8qhIbHZRu4h4ZACDb7HtYKw=="
+COSMOS_KEY = os.getenv("COSMOS_KEY", "<YOUR_COSMOS_KEY_HERE>")
 COSMOS_DATABASE = "procurement"
 
 # Container names
