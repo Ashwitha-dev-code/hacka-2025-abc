@@ -68,3 +68,11 @@ logs/
 .vercel
 .azure/
 
+# Large media files
+*.mp4
+*.mov
+*.avi
+*.mkv
+demo.mp4
+mock-data/*.mp4
+
