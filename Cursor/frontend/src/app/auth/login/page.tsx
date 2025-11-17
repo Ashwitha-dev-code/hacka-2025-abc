@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiClient } from "@/lib/api-client";
+import { Building2, User } from "lucide-react";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -14,10 +15,17 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [countdown, setCountdown] = useState(0);
   const [showSetPassword, setShowSetPassword] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token"); // Onboarding token from email
+  const returnUrl = searchParams.get("returnUrl"); // Return URL after login (for admin dashboard)
+  
+  // Determine login type: vendor has token, admin has returnUrl or no token
+  const isVendorLogin = !!token;
+  const isAdminLogin = !!returnUrl || (!token && !returnUrl);
+  const loginType = isVendorLogin ? 'vendor' : 'admin';
 
   const handleSendOTP = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,20 +74,65 @@ export default function LoginPage() {
     try {
       const result = await apiClient.verifyOTP(email, otp, token || undefined);
       
-      // Redirect based on context
-      if (token) {
-        // Vendor onboarding flow
-        router.push(`/vendor/onboard/${token}`);
-      } else {
-        // Procurement flow
-        router.push("/procurement/dashboard");
+      // Log for debugging
+      console.log('OTP Verification Result:', result);
+      
+      // Redirect based on user_type from response or vendor_id
+      // Priority: user_type from response > vendor_id check > URL token
+      const userType = result.user_type || (result.vendor_id ? 'vendor' : 'procurement');
+      
+      console.log('User Type:', userType);
+      
+      // Validate user_type exists
+      if (!userType) {
+        console.error('Missing user_type in response:', result);
+        setError('Authentication successful but user type not determined. Please contact support.');
+        setLoading(false);
+        return;
       }
+      
+      // Clear form state
+      setOtp("");
+      setEmail("");
+      setStep("email");
+      
+      // Set redirecting state
+      setRedirecting(true);
+      
+      // Determine redirect URL
+      let redirectUrl = "";
+      if (userType === 'procurement') {
+        // Admin/Procurement users ALWAYS go to dashboard, ignore any token in URL
+        redirectUrl = returnUrl || "/procurement/dashboard";
+        console.log('Redirecting admin to:', redirectUrl);
+      } else if (userType === 'vendor') {
+        // Vendor onboarding flow - preserve token from URL or use vendor_id
+        const onboardingToken = token || result.vendor_id;
+        if (onboardingToken) {
+          redirectUrl = `/vendor/onboard/${onboardingToken}`;
+          console.log('Redirecting vendor to:', redirectUrl);
+        } else {
+          // Fallback: redirect to vendor onboarding without token (will need to re-authenticate)
+          redirectUrl = '/auth/login';
+          console.log('No token found, redirecting to login');
+        }
+      } else {
+        // Fallback: default to dashboard for unknown user types
+        redirectUrl = returnUrl || "/procurement/dashboard";
+        console.log('Unknown user type, redirecting to dashboard:', redirectUrl);
+      }
+      
+      // Use window.location.href for more reliable redirect
+      setTimeout(() => {
+        window.location.href = redirectUrl;
+      }, 500); // Small delay to show "Redirecting..." message
+      
     } catch (err: any) {
       setError(
         err.response?.data?.detail || "Invalid OTP. Please try again."
       );
-    } finally {
       setLoading(false);
+      setRedirecting(false);
     }
   };
 
@@ -123,13 +176,25 @@ export default function LoginPage() {
         token || undefined
       );
       
-      // Redirect based on context
-      if (token) {
-        // Vendor onboarding flow
-        router.push(`/vendor/onboard/${token}`);
+      // Redirect based on user_type from response or vendor_id
+      // Priority: user_type from response > vendor_id check > URL token
+      const userType = result.user_type || (result.vendor_id ? 'vendor' : 'procurement');
+      
+      if (userType === 'procurement') {
+        // Admin/Procurement users ALWAYS go to dashboard, ignore any token in URL
+        router.push(returnUrl || "/procurement/dashboard");
+      } else if (userType === 'vendor') {
+        // Vendor onboarding flow - preserve token from URL or use vendor_id
+        const onboardingToken = token || result.vendor_id;
+        if (onboardingToken) {
+          router.push(`/vendor/onboard/${onboardingToken}`);
+        } else {
+          // Fallback: redirect to vendor onboarding without token (will need to re-authenticate)
+          router.push('/auth/login');
+        }
       } else {
-        // Procurement flow
-        router.push("/procurement/dashboard");
+        // Fallback: default to dashboard for unknown user types
+        router.push(returnUrl || "/procurement/dashboard");
       }
     } catch (err: any) {
       const errorDetail = err.response?.data?.detail || err.message || "Invalid email or password";
@@ -153,19 +218,36 @@ export default function LoginPage() {
       <div className="max-w-md w-full">
         <div className="bg-white rounded-lg shadow-xl p-8">
           <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">
-              {token ? "Vendor Onboarding" : "Procurement Portal"}
+            <div className="flex items-center justify-center mb-4">
+              {loginType === 'admin' ? (
+                <Building2 className="h-12 w-12 text-blue-600" />
+              ) : (
+                <User className="h-12 w-12 text-green-600" />
+              )}
+            </div>
+            <h1 className={`text-3xl font-bold mb-2 ${loginType === 'admin' ? 'text-blue-900' : 'text-green-900'}`}>
+              {loginType === 'vendor' ? "Vendor Onboarding" : "Admin Login"}
             </h1>
             <p className="text-gray-600">
               {step === "email"
                 ? authMethod === "otp"
-                  ? "Enter your email to receive a verification code"
-                  : "Enter your email and password to login"
+                  ? loginType === 'vendor'
+                    ? "Enter your email to receive a verification code for vendor onboarding"
+                    : "Enter your email to access the procurement dashboard"
+                  : loginType === 'vendor'
+                  ? "Enter your email and password to continue onboarding"
+                  : "Enter your email and password to access the dashboard"
                 : step === "otp"
                 ? "Enter the 6-digit code sent to your email"
                 : "Enter your password"}
             </p>
           </div>
+
+          {redirecting && (
+            <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 text-sm text-center">
+              Authentication successful! Redirecting...
+            </div>
+          )}
 
           {error && (
             <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
@@ -224,17 +306,25 @@ export default function LoginPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="vendor@example.com"
+                      className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:border-transparent ${
+                        loginType === 'admin' 
+                          ? 'border-blue-300 focus:ring-blue-500' 
+                          : 'border-green-300 focus:ring-green-500'
+                      }`}
+                      placeholder={loginType === 'vendor' ? "vendor@example.com" : "admin@company.com"}
                     />
                   </div>
 
                   <button
                     type="submit"
-                    disabled={loading}
-                    className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+                    disabled={loading || redirecting}
+                    className={`w-full text-white py-3 rounded-lg font-semibold transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed ${
+                      loginType === 'admin'
+                        ? 'bg-blue-600 hover:bg-blue-700'
+                        : 'bg-green-600 hover:bg-green-700'
+                    }`}
                   >
-                    {loading ? "Sending..." : "Send Verification Code"}
+                    {loading ? "Sending..." : loginType === 'admin' ? "Send Admin Verification Code" : "Send Vendor Verification Code"}
                   </button>
                 </form>
               ) : (
@@ -252,8 +342,12 @@ export default function LoginPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="vendor@example.com"
+                      className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:border-transparent ${
+                        loginType === 'admin' 
+                          ? 'border-blue-300 focus:ring-blue-500' 
+                          : 'border-green-300 focus:ring-green-500'
+                      }`}
+                      placeholder={loginType === 'vendor' ? "vendor@example.com" : "admin@company.com"}
                     />
                   </div>
 
@@ -368,10 +462,14 @@ export default function LoginPage() {
 
               <button
                 type="submit"
-                disabled={loading || otp.length !== 6}
-                className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed mb-4"
+                disabled={loading || otp.length !== 6 || redirecting}
+                className={`w-full text-white py-3 rounded-lg font-semibold transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed mb-4 ${
+                  loginType === 'admin'
+                    ? 'bg-blue-600 hover:bg-blue-700'
+                    : 'bg-green-600 hover:bg-green-700'
+                }`}
               >
-                {loading ? "Verifying..." : "Verify Code"}
+                {redirecting ? "Redirecting..." : loading ? "Verifying..." : "Verify Code"}
               </button>
 
               <button

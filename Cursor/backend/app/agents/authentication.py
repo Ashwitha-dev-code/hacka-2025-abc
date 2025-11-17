@@ -180,35 +180,51 @@ class AuthenticationAgent(Agent):
                 item=otp_doc
             )
             
-            # Step 7: Get vendor info - look up vendor_id by email if not provided
+            # Step 7: Determine user type - check admin whitelist FIRST
+            from app.core.config import is_admin_email
+            
+            # Check admin whitelist FIRST before vendor lookup
+            is_admin = is_admin_email(email)
+            
             vendor_info = None
-            if not vendor_id:
-                # Look up vendor by email
-                query = """
-                SELECT * FROM c
-                WHERE c.vendor_email = @email
-                ORDER BY c.created_at DESC
-                """
-                params = [{"name": "@email", "value": email}]
-                results = await cosmos.query_items(
-                    container_name=settings.COSMOS_CONTAINER_Vendordetails,
-                    query=query,
-                    parameters=params
-                )
-                if results:
-                    vendor_id = results[0]["id"]
-                    vendor_info = results[0]
+            if is_admin:
+                # Admin users never have vendor_id
+                vendor_id = None
+                user_type = "procurement"
             else:
-                vendor_info = await cosmos.read_item(
-                    container_name=settings.COSMOS_CONTAINER_Vendordetails,
-                    item_id=vendor_id
-                )
+                # Check vendor records only if not admin
+                if not vendor_id:
+                    # Look up vendor by email
+                    query = """
+                    SELECT * FROM c
+                    WHERE c.vendor_email = @email
+                    ORDER BY c.created_at DESC
+                    """
+                    params = [{"name": "@email", "value": email}]
+                    results = await cosmos.query_items(
+                        container_name=settings.COSMOS_CONTAINER_Vendordetails,
+                        query=query,
+                        parameters=params
+                    )
+                    if results:
+                        vendor_id = results[0]["id"]
+                        vendor_info = results[0]
+                else:
+                    vendor_info = await cosmos.read_item(
+                        container_name=settings.COSMOS_CONTAINER_Vendordetails,
+                        item_id=vendor_id
+                    )
+                
+                # Determine user type based on vendor_id presence
+                user_type = "vendor" if vendor_id else "procurement"
             
             # Step 8: Generate JWT tokens
+            
             token_data = {
                 "sub": email,
                 "email": email,
-                "vendor_id": vendor_id
+                "vendor_id": vendor_id,
+                "user_type": user_type
             }
             
             access_token = create_access_token(token_data)
@@ -223,7 +239,8 @@ class AuthenticationAgent(Agent):
                 "expires_in": settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES * 60,
                 "vendor_id": vendor_id,
                 "vendor_email": email,
-                "vendor_status": vendor_info["status"] if vendor_info else None
+                "vendor_status": vendor_info["status"] if vendor_info else None,
+                "user_type": user_type
             }
             
         except (OTPExpiredError, OTPInvalidError, AuthenticationError):
@@ -370,52 +387,66 @@ class AuthenticationAgent(Agent):
         """
         try:
             from app.services.cosmos_service import get_cosmos_service
+            from app.core.config import is_admin_email
             
             cosmos = await get_cosmos_service()
             
-            # Step 1: Find vendor by email or vendor_id
-            if vendor_id:
-                vendor_doc = await cosmos.read_item(
-                    container_name=settings.COSMOS_CONTAINER_Vendordetails,
-                    item_id=vendor_id
-                )
+            # Step 1: Check admin whitelist FIRST
+            is_admin = is_admin_email(email)
+            
+            vendor_doc = None
+            if is_admin:
+                # Admin users - password login not yet supported for admins
+                # Admins should use OTP authentication
+                raise AuthenticationError("Password login not available for admin users. Please use OTP authentication.")
             else:
-                # Query by email
-                query = """
-                SELECT * FROM c
-                WHERE c.vendor_email = @email
-                ORDER BY c.created_at DESC
-                """
-                params = [{"name": "@email", "value": email}]
-                results = await cosmos.query_items(
-                    container_name=settings.COSMOS_CONTAINER_Vendordetails,
-                    query=query,
-                    parameters=params
-                )
+                # Step 2: Find vendor by email or vendor_id
+                if vendor_id:
+                    vendor_doc = await cosmos.read_item(
+                        container_name=settings.COSMOS_CONTAINER_Vendordetails,
+                        item_id=vendor_id
+                    )
+                else:
+                    # Query by email
+                    query = """
+                    SELECT * FROM c
+                    WHERE c.vendor_email = @email
+                    ORDER BY c.created_at DESC
+                    """
+                    params = [{"name": "@email", "value": email}]
+                    results = await cosmos.query_items(
+                        container_name=settings.COSMOS_CONTAINER_Vendordetails,
+                        query=query,
+                        parameters=params
+                    )
+                    
+                    if not results:
+                        raise AuthenticationError("Invalid email or password")
+                    
+                    vendor_doc = results[0]
+                    vendor_id = vendor_doc["id"]
                 
-                if not results:
+                # Step 3: Check if password is set
+                if "password_hash" not in vendor_doc or not vendor_doc.get("password_hash"):
+                    raise AuthenticationError("Password not set. Please use OTP authentication or set a password first.")
+                
+                # Step 4: Verify password
+                stored_hash = vendor_doc["password_hash"]
+                if not verify_password(password, stored_hash):
+                    logger.warning(f"Invalid password attempt for: {email}")
                     raise AuthenticationError("Invalid email or password")
                 
-                vendor_doc = results[0]
-                vendor_id = vendor_doc["id"]
+                logger.info(f"Password verified successfully for: {email}")
             
-            # Step 2: Check if password is set
-            if "password_hash" not in vendor_doc or not vendor_doc.get("password_hash"):
-                raise AuthenticationError("Password not set. Please use OTP authentication or set a password first.")
+            # Step 5: Generate JWT tokens
+            # Determine user type - admin already handled above
+            user_type = "vendor" if vendor_id else "procurement"
             
-            # Step 3: Verify password
-            stored_hash = vendor_doc["password_hash"]
-            if not verify_password(password, stored_hash):
-                logger.warning(f"Invalid password attempt for: {email}")
-                raise AuthenticationError("Invalid email or password")
-            
-            logger.info(f"Password verified successfully for: {email}")
-            
-            # Step 4: Generate JWT tokens
             token_data = {
                 "sub": email,
                 "email": email,
-                "vendor_id": vendor_id
+                "vendor_id": vendor_id,
+                "user_type": user_type
             }
             
             access_token = create_access_token(token_data)
@@ -430,7 +461,8 @@ class AuthenticationAgent(Agent):
                 "expires_in": settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES * 60,
                 "vendor_id": vendor_id,
                 "vendor_email": email,
-                "vendor_status": vendor_doc.get("status")
+                "vendor_status": vendor_doc.get("status"),
+                "user_type": user_type
             }
             
         except AuthenticationError:

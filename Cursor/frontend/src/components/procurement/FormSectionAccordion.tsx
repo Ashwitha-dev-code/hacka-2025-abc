@@ -101,18 +101,46 @@ export default function FormSectionAccordion({
           </div>
 
           {/* Document Link */}
-          {section.document_url && (
-            <div className="mt-4 pt-4 border-t border-gray-200">
-              <a
-                href={section.document_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm text-blue-600 hover:text-blue-900 font-medium"
-              >
-                📄 View Uploaded Document →
-              </a>
-            </div>
-          )}
+          {section.document_url && (() => {
+            // Detect file type from URL
+            const getFileType = (url: string): { type: string; icon: string } => {
+              const lowerUrl = url.toLowerCase();
+              if (lowerUrl.includes('.pdf') || lowerUrl.includes('pdf')) {
+                return { type: 'PDF', icon: '📄' };
+              } else if (lowerUrl.includes('.doc') || lowerUrl.includes('word')) {
+                return { type: 'Word', icon: '📝' };
+              } else if (lowerUrl.includes('.jpg') || lowerUrl.includes('.jpeg') || lowerUrl.includes('image/jpeg')) {
+                return { type: 'Image (JPG)', icon: '🖼️' };
+              } else if (lowerUrl.includes('.png') || lowerUrl.includes('image/png')) {
+                return { type: 'Image (PNG)', icon: '🖼️' };
+              }
+              return { type: 'Document', icon: '📄' };
+            };
+            
+            const fileInfo = getFileType(section.document_url);
+            
+            return (
+              <div className="mt-4 pt-4 border-t border-gray-200">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="text-lg">{fileInfo.icon}</span>
+                  <span className="text-xs text-gray-600 font-medium">
+                    {fileInfo.type} Document
+                  </span>
+                </div>
+                <a
+                  href={section.document_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-900 font-medium transition-colors"
+                >
+                  <span>View Uploaded Document</span>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
+                </a>
+              </div>
+            );
+          })()}
 
           {/* Validation Details */}
           {section.validation_results && (

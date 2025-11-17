@@ -1,0 +1,84 @@
+{
+  "project": {
+    "name": "Intelligent Vendor Onboarding System",
+    "version": "1.0.0",
+    "description": "AI-powered vendor onboarding system with multi-agent architecture"
+  },
+  "testSettings": {
+    "frontend": {
+      "framework": "playwright",
+      "browsers": ["chromium", "firefox", "webkit"],
+      "baseURL": "http://localhost:3000",
+      "timeout": 30000,
+      "screenshot": "on-failure",
+      "video": "on-failure"
+    },
+    "backend": {
+      "framework": "pytest",
+      "baseURL": "http://localhost:8001",
+      "timeout": 30,
+      "coverage": true,
+      "coverageThreshold": 90
+    },
+    "integration": {
+      "framework": "pytest",
+      "baseURL": "http://localhost:8001",
+      "frontendURL": "http://localhost:3000",
+      "timeout": 60
+    },
+    "security": {
+      "framework": "pytest",
+      "baseURL": "http://localhost:8001",
+      "timeout": 30
+    },
+    "ai": {
+      "framework": "pytest",
+      "baseURL": "http://localhost:8001",
+      "timeout": 60
+    }
+  },
+  "environments": {
+    "local": {
+      "backend": "http://localhost:8001",
+      "frontend": "http://localhost:3000",
+      "cosmos": "local-cosmos",
+      "blob": "local-blob"
+    },
+    "staging": {
+      "backend": "https://staging-api.example.com",
+      "frontend": "https://staging.example.com",
+      "cosmos": "staging-cosmos",
+      "blob": "staging-blob"
+    }
+  },
+  "testData": {
+    "vendor": {
+      "email": "test-vendor@example.com",
+      "name": "Test Vendor Inc",
+      "category": "Technology"
+    },
+    "procurement": {
+      "email": "procurement@example.com",
+      "name": "Procurement User"
+    }
+  },
+  "coverage": {
+    "target": 90,
+    "frontend": {
+      "target": 85,
+      "exclude": ["**/*.test.ts", "**/*.spec.ts", "**/node_modules/**"]
+    },
+    "backend": {
+      "target": 90,
+      "exclude": ["**/tests/**", "**/test_*.py", "**/__pycache__/**"]
+    }
+  },
+  "reporting": {
+    "format": ["html", "json", "junit"],
+    "output": "qa-tests/reports",
+    "includeCoverage": true,
+    "includeScreenshots": true,
+    "includeVideos": true
+  }
+}
+

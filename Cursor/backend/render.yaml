@@ -1,0 +1,76 @@
+services:
+  - type: web
+    name: hacke-backend
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: PORT
+        fromService:
+          type: web
+          name: hacke-backend
+          property: port
+      # Azure Cosmos DB
+      - key: COSMOS_ENDPOINT
+        sync: false
+      - key: COSMOS_KEY
+        sync: false
+      - key: COSMOS_DATABASE
+        value: procurement
+      # Azure OpenAI
+      - key: AZURE_OPENAI_ENDPOINT
+        sync: false
+      - key: AZURE_OPENAI_KEY
+        sync: false
+      - key: AZURE_OPENAI_DEPLOYMENT_GPT4
+        value: gpt-4o-mini
+      - key: AZURE_OPENAI_API_VERSION
+        value: 2024-08-01-preview
+      # Azure Document Intelligence
+      - key: AZURE_DOC_INTEL_ENDPOINT
+        sync: false
+      - key: AZURE_DOC_INTEL_KEY
+        sync: false
+      # Azure Blob Storage
+      - key: AZURE_STORAGE_CONNECTION_STRING
+        sync: false
+      - key: AZURE_STORAGE_CONTAINER_DOCUMENTS
+        value: documentloading
+      - key: AZURE_STORAGE_CONTAINER_VENDORS
+        value: vendor-reports
+      # SMTP Email
+      - key: SMTP_SERVER
+        value: mail.smtp2go.com
+      - key: SMTP_PORT
+        value: 2525
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM_EMAIL
+        sync: false
+      - key: SMTP_USE_TLS
+        value: true
+      # Security
+      - key: JWT_SECRET_KEY
+        sync: false
+      - key: JWT_ALGORITHM
+        value: HS256
+      - key: JWT_ACCESS_TOKEN_EXPIRE_MINUTES
+        value: 480
+      # Application URLs (update after deployment)
+      - key: FRONTEND_URL
+        sync: false
+      - key: BACKEND_URL
+        sync: false
+      # AGNO
+      - key: AGNO_RUNTIME_MODE
+        value: production
+      - key: AGNO_LOG_LEVEL
+        value: INFO
+      # Admin Emails
+      - key: ADMIN_EMAILS
+        sync: false
+

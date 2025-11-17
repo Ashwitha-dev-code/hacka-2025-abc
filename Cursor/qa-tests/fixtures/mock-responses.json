@@ -1,0 +1,151 @@
+{
+  "api": {
+    "auth": {
+      "send_otp_success": {
+        "status": "success",
+        "message": "OTP sent successfully",
+        "expires_in": 300
+      },
+      "send_otp_rate_limit": {
+        "status": "error",
+        "message": "Rate limit exceeded. Please try again later.",
+        "retry_after": 3600
+      },
+      "verify_otp_success": {
+        "status": "success",
+        "message": "OTP verified successfully",
+        "access_token": "mock-jwt-token",
+        "expires_in": 28800
+      },
+      "verify_otp_invalid": {
+        "status": "error",
+        "message": "Invalid OTP"
+      },
+      "verify_otp_expired": {
+        "status": "error",
+        "message": "OTP has expired"
+      }
+    },
+    "procurement": {
+      "create_vendor_request_success": {
+        "vendor_id": "vendor-123",
+        "onboarding_link": "http://localhost:3000/vendor/onboard/token-123",
+        "onboarding_link_sent": true,
+        "status": "invitation_sent"
+      },
+      "list_vendors_success": {
+        "vendors": [
+          {
+            "id": "vendor-1",
+            "vendor_name": "Acme Corp",
+            "vendor_email": "vendor@acme.com",
+            "status": "waiting_for_vendor_response",
+            "created_at": "2025-11-18T10:00:00Z"
+          }
+        ],
+        "total": 1,
+        "page": 1,
+        "page_size": 20
+      },
+      "get_vendor_details_success": {
+        "id": "vendor-123",
+        "vendor_name": "Acme Corporation",
+        "vendor_email": "vendor@acme.com",
+        "status": "waiting_for_validation",
+        "business_details": {},
+        "contact_details": {},
+        "banking_details": {},
+        "compliance_details": {}
+      }
+    },
+    "vendor": {
+      "submit_business_details_success": {
+        "status": "success",
+        "section": "business",
+        "validation_results": {
+          "confidence_score": 0.95,
+          "mismatches": [],
+          "validation_passed": true
+        }
+      },
+      "submit_business_details_validation_failed": {
+        "status": "validation_failed",
+        "section": "business",
+        "validation_results": {
+          "confidence_score": 0.65,
+          "mismatches": [
+            {
+              "field": "business_registration_number",
+              "issue": "Mismatch between form and document",
+              "form_value": "REG-123456",
+              "document_value": "REG-654321"
+            }
+          ],
+          "validation_passed": false
+        }
+      },
+      "get_progress_success": {
+        "progress_percentage": 50,
+        "completed_sections": ["business", "contact"],
+        "pending_sections": ["banking", "compliance"]
+      }
+    },
+    "followups": {
+      "list_followups_success": {
+        "followups": [
+          {
+            "id": "followup-1",
+            "vendor_id": "vendor-123",
+            "type": "missing_data",
+            "status": "sent",
+            "created_at": "2025-11-18T10:00:00Z"
+          }
+        ],
+        "total": 1
+      },
+      "trigger_manual_followup_success": {
+        "followup_id": "followup-123",
+        "status": "draft_pending_review",
+        "email_content": {
+          "subject": "Action Required: Complete Your Vendor Onboarding",
+          "body": "Dear Vendor, ..."
+        },
+        "confidence_score": 0.88
+      }
+    }
+  },
+  "azure": {
+    "document_intelligence": {
+      "parse_pdf_success": {
+        "status": "success",
+        "extracted_data": {
+          "legal_business_name": "Acme Corporation Inc.",
+          "business_registration_number": "REG-123456",
+          "business_type": "Corporation",
+          "year_established": 2010
+        },
+        "confidence_scores": {
+          "legal_business_name": 0.95,
+          "business_registration_number": 0.92
+        }
+      }
+    },
+    "email": {
+      "send_success": {
+        "message_id": "email-123",
+        "status": "sent",
+        "sent_at": "2025-11-18T10:00:00Z"
+      }
+    }
+  },
+  "openai": {
+    "generate_followup_email": {
+      "subject": "Action Required: Complete Your Vendor Onboarding",
+      "body": "Dear Vendor,\n\nWe noticed that some information is missing from your submission...",
+      "confidence_score": 0.92,
+      "requires_review": false,
+      "hallucination_detected": false
+    }
+  }
+}
+

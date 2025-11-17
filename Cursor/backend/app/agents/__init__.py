@@ -10,6 +10,7 @@ from typing import Optional, List, Dict, Any
 import logging
 
 from app.core.config import settings
+from app.core.monitoring import log_agent_event, track_memory_operation
 from app.agents.cosmos_db_adapter import CosmosDbAdapter
 
 logger = logging.getLogger(__name__)
@@ -93,7 +94,8 @@ async def initialize_agno_runtime():
         _validation = ValidationAgent(
             db=storage,
             enable_user_memories=True,
-            tool_call_limit=10
+            tool_call_limit=10,
+            enable_web_search=settings.ENVIRONMENT == "production"  # Enable in production
         )
         _communication = CommunicationAgent(
             db=storage,
@@ -104,7 +106,8 @@ async def initialize_agno_runtime():
         _insights = InsightsAgent(
             db=storage,
             enable_user_memories=True,
-            tool_call_limit=10
+            tool_call_limit=10,
+            enable_web_search=settings.ENVIRONMENT == "production"  # Enable in production
         )
         _comprehensive_validation = ComprehensiveValidationAgent(
             db=storage,
@@ -120,6 +123,16 @@ async def initialize_agno_runtime():
             validation=_validation,
             communication=_communication,
             insights=_insights
+        )
+        
+        # Track agent initialization
+        log_agent_event(
+            agent_name="System",
+            event_type="initialization",
+            message="All AGNO agents initialized successfully with memory features",
+            agent_count=7,
+            memory_enabled=True,
+            session_summaries_enabled=True
         )
         
         logger.info("All AGNO agents initialized successfully with memory features")
@@ -183,6 +196,13 @@ def get_comprehensive_validation_agent() -> Agent:
     if _comprehensive_validation is None:
         raise RuntimeError("AGNO runtime not initialized")
     return _comprehensive_validation
+
+
+def get_storage():
+    """Get shared storage instance"""
+    if _storage is None:
+        raise RuntimeError("AGNO runtime not initialized")
+    return _storage
 
 
 # Memory helper functions

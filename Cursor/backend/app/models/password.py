@@ -104,4 +104,5 @@ class PasswordLoginResponse(BaseModel):
     vendor_id: Optional[str] = None
     vendor_email: str
     vendor_status: Optional[str] = None
+    user_type: str = Field(..., description="User type: 'vendor' or 'procurement'")
 

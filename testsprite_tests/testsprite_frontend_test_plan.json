@@ -1,0 +1,465 @@
+[
+  {
+    "id": "TC001",
+    "title": "Procurement team creates new vendor request and receives onboarding email",
+    "description": "Verify that the procurement team can create a new vendor request via the API and the system sends an onboarding invitation email containing a valid secure onboarding token.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Send POST request to /api/procurement/vendor-request with valid vendor_name and vendor_email."
+      },
+      {
+        "type": "assertion",
+        "description": "Check response status is 201 and response body contains vendor_id, status, and onboarding_token."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify that the onboarding invitation email is sent via SMTP containing the onboarding link with a secure token."
+      }
+    ]
+  },
+  {
+    "id": "TC002",
+    "title": "Vendor completes multi-step onboarding forms with valid data and document uploads",
+    "description": "Verify that a vendor can authenticate using OTP or password and submit all multi-step onboarding forms (business, contact, banking, compliance) with valid data and PDF document uploads under size limits.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Vendor requests OTP via /api/auth/send-otp and verifies OTP through /api/auth/verify-otp."
+      },
+      {
+        "type": "action",
+        "description": "Submit business details with all mandatory fields and a valid PDF document under 5MB to /api/vendor/business."
+      },
+      {
+        "type": "assertion",
+        "description": "Check success response and that the document is uploaded to Azure Blob Storage with SAS token."
+      },
+      {
+        "type": "action",
+        "description": "Submit contact details with valid email format, mandatory fields, and PDF upload to /api/vendor/contact."
+      },
+      {
+        "type": "assertion",
+        "description": "Check successful submission and document storing."
+      },
+      {
+        "type": "action",
+        "description": "Submit banking details with valid fields and document to /api/vendor/banking."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify response success and document upload."
+      },
+      {
+        "type": "action",
+        "description": "Submit compliance details with valid dates, mandatory fields, and document upload to /api/vendor/compliance."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm form submission success and document storage."
+      },
+      {
+        "type": "action",
+        "description": "Complete all form submissions and retrieve combined vendor submission via /api/vendor/submission."
+      },
+      {
+        "type": "assertion",
+        "description": "Ensure data completeness and correctness across all forms."
+      }
+    ]
+  },
+  {
+    "id": "TC003",
+    "title": "Vendor authentication via OTP - success and failure scenarios",
+    "description": "Verify OTP authentication flow including sending OTP, verifying OTP, and handling rate limiting and invalid OTPs.",
+    "category": "security",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Request OTP for a valid email via /api/auth/send-otp."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm OTP sent successfully with expires_in_seconds and message."
+      },
+      {
+        "type": "action",
+        "description": "Attempt OTP verification with a valid OTP via /api/auth/verify-otp."
+      },
+      {
+        "type": "assertion",
+        "description": "Receive success response with JWT tokens and vendor info."
+      },
+      {
+        "type": "action",
+        "description": "Attempt OTP verification with invalid OTP."
+      },
+      {
+        "type": "assertion",
+        "description": "Receive error response indicating authentication failure."
+      },
+      {
+        "type": "action",
+        "description": "Exceed OTP request limit (more than 5 requests per hour)."
+      },
+      {
+        "type": "assertion",
+        "description": "Receive 429 rate limit exceeded error."
+      }
+    ]
+  },
+  {
+    "id": "TC004",
+    "title": "Password-based vendor login and password setting",
+    "description": "Verify setting a password and then logging in with email and password returns success with JWT tokens.",
+    "category": "security",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Set vendor password via /api/auth/set-password with valid password."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify password set successfully."
+      },
+      {
+        "type": "action",
+        "description": "Login via /api/auth/login with valid email and password."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm login success with access and refresh tokens."
+      },
+      {
+        "type": "action",
+        "description": "Attempt login with invalid password."
+      },
+      {
+        "type": "assertion",
+        "description": "Receive authentication failure response."
+      }
+    ]
+  },
+  {
+    "id": "TC005",
+    "title": "Validation agent detailed checks - business rule compliance and cross-form consistency",
+    "description": "Verify that the comprehensive validation agent correctly identifies business rule violations, cross-form inconsistencies, missing fields and produces detailed validation reports with no critical errors.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Trigger comprehensive validation via /api/vendor/validate after submitting all forms."
+      },
+      {
+        "type": "assertion",
+        "description": "Check response contains validation report with confidence scores, identified errors, and warnings."
+      },
+      {
+        "type": "action",
+        "description": "Submit forms with intentional cross-form data inconsistencies (e.g., mismatched business registration number)."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm validation reports critical errors raise and block approval."
+      }
+    ]
+  },
+  {
+    "id": "TC006",
+    "title": "Document Intelligence agent parsing accuracy and document format validations",
+    "description": "Ensure the document intelligence agent extracts key-value data accurately with required confidence scores and enforces that only PDFs of size <= 5MB are accepted.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Upload valid PDF document <= 5MB in onboarding forms."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm document accepted and key-value data extracted with confidence scores above thresholds."
+      },
+      {
+        "type": "action",
+        "description": "Attempt to upload non-PDF or files > 5MB."
+      },
+      {
+        "type": "assertion",
+        "description": "Receive validation error response rejecting the upload."
+      }
+    ]
+  },
+  {
+    "id": "TC007",
+    "title": "Procurement dashboard displays accurate vendor metrics and searchable vendor lists",
+    "description": "Verify that the procurement dashboard API returns accurate counts of total vendors, pending validations, validated, and denied vendors, supports pagination, searching, and filtering.",
+    "category": "functional",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Request dashboard metrics via /api/procurement/dashboard."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm metrics data matches expected counts."
+      },
+      {
+        "type": "action",
+        "description": "Retrieve vendor list via /api/procurement/vendors with filters and pagination parameters."
+      },
+      {
+        "type": "assertion",
+        "description": "Validate vendors are correctly filtered, searchable, and pagination info is accurate."
+      }
+    ]
+  },
+  {
+    "id": "TC008",
+    "title": "Email communications - sending invitations, OTP, follow-ups, and verification emails",
+    "description": "Check that all system-generated emails (vendor onboarding invitations, OTP, follow-up messages, verification summaries) are sent successfully with correct content, or fallback with clear user guidance on failure.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Trigger sending onboarding invitation email after vendor request creation."
+      },
+      {
+        "type": "assertion",
+        "description": "Validate email sent with correct subject and link."
+      },
+      {
+        "type": "action",
+        "description": "Send OTP email and check reception."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify OTP email contains correct 6-digit code and expiration notice."
+      },
+      {
+        "type": "action",
+        "description": "Trigger AI-generated follow-up email creation and approval."
+      },
+      {
+        "type": "assertion",
+        "description": "Ensure follow-up email is sent without hallucinated content."
+      },
+      {
+        "type": "action",
+        "description": "Send verification email post onboarding completion with PDF/JSON summary links."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm email sent and downloads accessible."
+      },
+      {
+        "type": "action",
+        "description": "Simulate SMTP failure and verify fallback mechanisms and user notifications."
+      },
+      {
+        "type": "assertion",
+        "description": "Check clear, actionable error messages are displayed to user."
+      }
+    ]
+  },
+  {
+    "id": "TC009",
+    "title": "Frontend multi-step onboarding wizard validations and error handling",
+    "description": "Verify that the frontend multi-step vendor onboarding form correctly enforces client-side validations, shows user-friendly error messages, handles file upload errors, supports auto-save, and properly displays progress steppers.",
+    "category": "ui",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to vendor onboarding page using valid onboarding token."
+      },
+      {
+        "type": "action",
+        "description": "Attempt to proceed with empty required fields."
+      },
+      {
+        "type": "assertion",
+        "description": "Check user-friendly error messages are displayed next to fields and navigation is blocked."
+      },
+      {
+        "type": "action",
+        "description": "Upload invalid file (non-PDF or > 5MB)."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify file upload error shown and file is rejected."
+      },
+      {
+        "type": "action",
+        "description": "Enter valid data and proceed through all steps."
+      },
+      {
+        "type": "assertion",
+        "description": "Ensure progress stepper correctly updates and data is saved (auto-save) on navigation."
+      },
+      {
+        "type": "action",
+        "description": "Simulate network failure on form submission."
+      },
+      {
+        "type": "assertion",
+        "description": "Check error state is handled gracefully with retry option."
+      }
+    ]
+  },
+  {
+    "id": "TC010",
+    "title": "JWT cookies security and usage verification in dev and production",
+    "description": "Verify that JWT cookies are securely set in production with httpOnly, secure flags and usable in development environment without issues.",
+    "category": "security",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Authenticate vendor and observe JWT cookie headers in production-like environment."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm cookie flags include Secure, HttpOnly, SameSite appropriately."
+      },
+      {
+        "type": "action",
+        "description": "Repeat authentication in development environment."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm JWT cookie is set and usable despite relaxed security flags for local development."
+      }
+    ]
+  },
+  {
+    "id": "TC011",
+    "title": "Vendor submission summary download as PDF and JSON",
+    "description": "Verify that vendors can download their submission summary in PDF and JSON formats from success page and via verification email links, with content accurately reflecting submitted data.",
+    "category": "functional",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Complete onboarding and reach submission success page."
+      },
+      {
+        "type": "action",
+        "description": "Click PDF and JSON download links."
+      },
+      {
+        "type": "assertion",
+        "description": "Validate files download successfully and content matches vendor submitted data."
+      },
+      {
+        "type": "action",
+        "description": "Request resend of verification email."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm verification email with download links is received."
+      }
+    ]
+  },
+  {
+    "id": "TC012",
+    "title": "Backend health check and readiness endpoints",
+    "description": "Verify that health (/api/health) and readiness (/api/health/ready) endpoints respond with the correct HTTP statuses and JSON payloads indicating overall service and database status.",
+    "category": "functional",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Send GET request to /api/health."
+      },
+      {
+        "type": "assertion",
+        "description": "Receive 200 status and JSON indicating service healthy with version."
+      },
+      {
+        "type": "action",
+        "description": "Send GET request to /api/health/ready."
+      },
+      {
+        "type": "assertion",
+        "description": "Receive 200 status and JSON confirming database status and vendor count."
+      }
+    ]
+  },
+  {
+    "id": "TC013",
+    "title": "AGNO AgentOS multi-agent system initialization and workflow handling",
+    "description": "Verify that all AGNO agents (Orchestrator, Vendor Intake, Authentication, Document Intelligence, Validation, Communication, Insights, Comprehensive Validation) initialize successfully with memory features enabled and service vendor onboarding workflows reliably.",
+    "category": "functional",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Start system and monitor AGNO agent startup logs or API health indicators."
+      },
+      {
+        "type": "assertion",
+        "description": "Confirm all agents initialize successfully without errors and memory features are active."
+      },
+      {
+        "type": "action",
+        "description": "Test end-to-end vendor onboarding process invoking orchestrator, vendor intake, validation, and communication agents."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify workflows complete successfully and agents coordinate correctly."
+      }
+    ]
+  },
+  {
+    "id": "TC014",
+    "title": "Frontend error handling for authentication and network failures",
+    "description": "Verify that the authentication frontend properly handles error states such as invalid credentials, network failures, and provides appropriate user feedback.",
+    "category": "ui",
+    "priority": "High",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to login page and submit invalid credentials."
+      },
+      {
+        "type": "assertion",
+        "description": "Check error message displayed indicating authentication failure."
+      },
+      {
+        "type": "action",
+        "description": "Simulate network failure during login request."
+      },
+      {
+        "type": "assertion",
+        "description": "Verify error message guides user to retry later."
+      }
+    ]
+  },
+  {
+    "id": "TC015",
+    "title": "CORS policy allows frontend-backend communication",
+    "description": "Verify that Cross-Origin Resource Sharing (CORS) policy is correctly configured on backend APIs to allow legitimate frontend requests without network errors.",
+    "category": "security",
+    "priority": "Medium",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Perform authenticated and unauthenticated API requests from frontend origins."
+      },
+      {
+        "type": "assertion",
+        "description": "Ensure no CORS errors occur and Access-Control-Allow-Origin headers are correctly set."
+      }
+    ]
+  }
+]

@@ -81,6 +81,14 @@ class Settings(BaseSettings):
     ENVIRONMENT: Literal["development", "staging", "production"] = "development"
     LOG_LEVEL: str = "DEBUG"
     
+    # Azure Application Insights
+    APP_INSIGHTS_CONNECTION_STRING: Optional[str] = None
+    ENABLE_AGENT_MONITORING: bool = True
+    AGENT_METRICS_ENABLED: bool = True
+    
+    # Admin Email Whitelist
+    ADMIN_EMAILS: str = ""  # Comma-separated list of admin emails
+    
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -98,4 +106,21 @@ def get_settings() -> Settings:
     Dependency to get settings instance
     """
     return settings
+
+
+def is_admin_email(email: str) -> bool:
+    """
+    Check if email is in admin whitelist
+    
+    Args:
+        email: Email address to check
+        
+    Returns:
+        True if email is in admin whitelist, False otherwise
+    """
+    if not settings.ADMIN_EMAILS:
+        return False
+    
+    admin_emails = [e.strip().lower() for e in settings.ADMIN_EMAILS.split(',') if e.strip()]
+    return email.lower() in admin_emails
 

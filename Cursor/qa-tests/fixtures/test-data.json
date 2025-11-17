@@ -1,0 +1,74 @@
+{
+  "vendor": {
+    "valid": {
+      "vendor_name": "Acme Corporation",
+      "vendor_email": "vendor@acme.com",
+      "contact_person": "John Doe",
+      "contact_number": "+1-555-123-4567",
+      "vendor_category": "Technology",
+      "remarks": "Test vendor for QA automation"
+    },
+    "business_details": {
+      "legal_business_name": "Acme Corporation Inc.",
+      "business_registration_number": "REG-123456",
+      "business_type": "Corporation",
+      "year_established": 2010,
+      "business_address": "123 Main Street, City, State 12345",
+      "industry_sector": "Technology",
+      "number_of_employees": 150,
+      "annual_revenue": 5000000,
+      "website": "https://www.acme.com"
+    },
+    "contact_details": {
+      "primary_contact_name": "John Doe",
+      "job_title": "CEO",
+      "email_address": "john.doe@acme.com",
+      "phone_number": "+1-555-123-4567",
+      "alternate_contact_name": "Jane Smith",
+      "alternate_email": "jane.smith@acme.com",
+      "alternate_phone": "+1-555-123-4568"
+    },
+    "banking_details": {
+      "bank_name": "First National Bank",
+      "account_holder_name": "Acme Corporation",
+      "account_number": "1234567890",
+      "account_type": "Checking",
+      "routing_swift_code": "ROUT123456",
+      "payment_terms": "Net 30",
+      "currency": "USD",
+      "tax_id": "TAX-123456789"
+    },
+    "compliance_details": {
+      "tax_compliance_certificate": true,
+      "business_license": true,
+      "insurance_coverage": true,
+      "insurance_provider": "Insurance Co",
+      "insurance_policy_number": "POL-123456",
+      "insurance_expiry_date": "2026-12-31",
+      "compliance_certifications": ["ISO 9001", "SOC 2"],
+      "data_protection_compliance": true,
+      "gdpr_compliant": true
+    }
+  },
+  "invalid": {
+    "invalid_email": "not-an-email",
+    "invalid_phone": "123",
+    "invalid_account_number": "123",
+    "expired_date": "2020-01-01",
+    "empty_string": "",
+    "sql_injection": "'; DROP TABLE vendors; --",
+    "xss_attack": "<script>alert('XSS')</script>",
+    "oversized_string": "x".repeat(10000)
+  },
+  "otp": {
+    "valid": "123456",
+    "invalid": "000000",
+    "expired": "999999"
+  },
+  "tokens": {
+    "valid_onboarding_token": "test-token-12345",
+    "expired_onboarding_token": "expired-token-12345",
+    "invalid_token": "invalid-token"
+  }
+}
+

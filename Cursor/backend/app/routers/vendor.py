@@ -3,9 +3,11 @@ Vendor Onboarding Endpoints
 Multi-step form submission with document validation
 """
 
-from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException, status, Cookie, Response
+from fastapi import APIRouter, Depends, File, UploadFile, Form, HTTPException, status, Cookie, Response, Body, Request
 from fastapi.responses import StreamingResponse
-from typing import Optional, Dict, Any
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
+from typing import Optional, Dict, Any, List
 from uuid import uuid4
 from datetime import datetime, date
 import logging
@@ -22,6 +24,112 @@ from app.core.exceptions import AuthenticationError, DocumentParsingError
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+
+# Field name mapping from backend to frontend
+FIELD_NAME_MAPPING = {
+    "legal_business_name": "legal_business_name",
+    "business_registration_number": "business_registration_number",
+    "business_type": "business_type",
+    "year_established": "year_established",
+    "business_address": "business_address",
+    "industry_sector": "industry_sector",
+    "number_of_employees": "number_of_employees",
+    "primary_contact_name": "primary_contact_name",
+    "job_title": "job_title",
+    "email_address": "email_address",
+    "phone_number": "phone_number",
+    "secondary_contact_name": "secondary_contact_name",
+    "secondary_contact_email": "secondary_contact_email",
+    "website": "website",
+    "bank_name": "bank_name",
+    "account_holder_name": "account_holder_name",
+    "account_number": "account_number",
+    "account_type": "account_type",
+    "routing_swift_code": "routing_swift_code",
+    "iban": "iban",
+    "payment_terms": "payment_terms",
+    "currency": "currency",
+    "tax_identification_number": "tax_identification_number",
+    "business_license_number": "business_license_number",
+    "license_expiry_date": "license_expiry_date",
+    "insurance_provider": "insurance_provider",
+    "insurance_policy_number": "insurance_policy_number",
+    "insurance_expiry_date": "insurance_expiry_date",
+    "industry_certifications": "industry_certifications",
+}
+
+
+def format_validation_errors(validation_error: ValidationError) -> List[Dict[str, str]]:
+    """
+    Format Pydantic ValidationError into structured field-specific errors.
+    
+    Args:
+        validation_error: Pydantic ValidationError instance
+        
+    Returns:
+        List of dictionaries with 'field' and 'message' keys
+    """
+    errors = []
+    for error in validation_error.errors():
+        field_path = ".".join(str(loc) for loc in error["loc"] if loc != "body")
+        # Map backend field name to frontend field name
+        field_name = FIELD_NAME_MAPPING.get(field_path, field_path)
+        error_msg = error["msg"]
+        
+        # Enhance error messages with helpful guidance
+        if "required" in error_msg.lower():
+            error_msg = f"{field_name.replace('_', ' ').title()} is required"
+        elif "string_type" in error_msg.lower() or "type_error" in error_msg.lower():
+            error_msg = f"{field_name.replace('_', ' ').title()} must be a valid value"
+        elif "value_error" in error_msg.lower():
+            error_msg = f"Invalid {field_name.replace('_', ' ')} format"
+        
+        errors.append({
+            "field": field_name,
+            "message": error_msg
+        })
+    
+    return errors
+
+
+# Accepted file types for document uploads
+ACCEPTED_FILE_TYPES = {
+    "application/pdf": [".pdf"],
+    "application/msword": [".doc"],
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
+    "image/jpeg": [".jpg", ".jpeg"],
+    "image/png": [".png"],
+}
+
+# Maximum file size: 10MB (increased for images)
+MAX_FILE_SIZE = 10 * 1024 * 1024
+
+
+def validate_file_type(content_type: str) -> bool:
+    """
+    Validate if the uploaded file type is accepted.
+    
+    Args:
+        content_type: MIME type of the uploaded file
+        
+    Returns:
+        bool: True if file type is accepted, False otherwise
+    """
+    return content_type in ACCEPTED_FILE_TYPES
+
+
+def validate_file_size(file_size: int, max_size: int = MAX_FILE_SIZE) -> bool:
+    """
+    Validate if the uploaded file size is within limits.
+    
+    Args:
+        file_size: Size of the file in bytes
+        max_size: Maximum allowed file size in bytes (default: 10MB)
+        
+    Returns:
+        bool: True if file size is within limits, False otherwise
+    """
+    return file_size <= max_size
 
 
 async def get_vendor_id_from_token(
@@ -114,19 +222,19 @@ async def submit_business_details(
     5. Store results in Cosmos DB
     """
     try:
-        # Validate file is PDF
-        if not business_pdf.content_type == "application/pdf":
+        # Validate file type (PDF, Word, or Images)
+        if not validate_file_type(business_pdf.content_type):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Only PDF files are allowed"
+                detail="Invalid file type. Accepted formats: PDF, Word (.doc, .docx), Images (.jpg, .jpeg, .png)"
             )
         
-        # Validate file size (5MB max)
+        # Validate file size (10MB max)
         content = await business_pdf.read()
-        if len(content) > 5 * 1024 * 1024:
+        if not validate_file_size(len(content)):
             raise HTTPException(
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                detail="File size exceeds 5MB limit"
+                detail="File size exceeds 10MB limit"
             )
         
         # Create form data model
@@ -149,7 +257,16 @@ async def submit_business_details(
         # Get vendor_id from token, or look it up by email if not present
         vendor_id = await get_vendor_id_from_token(current_vendor, cosmos)
         
-        blob_name = f"{vendor_id}/business-details-{uuid4()}.pdf"
+        # Preserve original file extension from filename
+        import os
+        original_filename = business_pdf.filename or "document"
+        file_extension = os.path.splitext(original_filename)[1] or ".pdf"
+        # Normalize extension to lowercase and ensure it starts with dot
+        if not file_extension.startswith('.'):
+            file_extension = '.' + file_extension
+        file_extension = file_extension.lower()
+        
+        blob_name = f"{vendor_id}/business-details-{uuid4()}{file_extension}"
         
         blob_url = await blob_service.upload_document(
             file_content=content,
@@ -258,13 +375,20 @@ async def submit_contact_details(
     Similar workflow to business details
     """
     try:
-        # Validate file
-        if not contact_pdf.content_type == "application/pdf":
-            raise HTTPException(status_code=400, detail="Only PDF files allowed")
+        # Validate file type (PDF, Word, or Images)
+        if not validate_file_type(contact_pdf.content_type):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid file type. Accepted formats: PDF, Word (.doc, .docx), Images (.jpg, .jpeg, .png)"
+            )
         
+        # Validate file size (10MB max)
         content = await contact_pdf.read()
-        if len(content) > 5 * 1024 * 1024:
-            raise HTTPException(status_code=413, detail="File too large (max 5MB)")
+        if not validate_file_size(len(content)):
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="File size exceeds 10MB limit"
+            )
         
         form_data = ContactDetails(
             primary_contact_name=primary_contact_name,
@@ -286,7 +410,16 @@ async def submit_contact_details(
         # Get vendor_id from token, or look it up by email if not present
         vendor_id = await get_vendor_id_from_token(current_vendor, cosmos)
         
-        blob_name = f"{vendor_id}/contact-details-{uuid4()}.pdf"
+        # Preserve original file extension from filename
+        import os
+        original_filename = contact_pdf.filename or "document"
+        file_extension = os.path.splitext(original_filename)[1] or ".pdf"
+        # Normalize extension to lowercase and ensure it starts with dot
+        if not file_extension.startswith('.'):
+            file_extension = '.' + file_extension
+        file_extension = file_extension.lower()
+        
+        blob_name = f"{vendor_id}/contact-details-{uuid4()}{file_extension}"
         
         blob_url = await blob_service.upload_document(content, blob_name)
         sas_url = await blob_service.get_blob_url_with_sas(blob_name, expiry_hours=2)
@@ -364,16 +497,19 @@ async def submit_banking_details(
     Similar workflow to business/contact details
     """
     try:
-        # Validate file is PDF
-        if not banking_pdf.content_type == "application/pdf":
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only PDF files allowed")
+        # Validate file type (PDF, Word, or Images)
+        if not validate_file_type(banking_pdf.content_type):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid file type. Accepted formats: PDF, Word (.doc, .docx), Images (.jpg, .jpeg, .png)"
+            )
         
-        # Validate file size (5MB max)
+        # Validate file size (10MB max)
         content = await banking_pdf.read()
-        if len(content) > 5 * 1024 * 1024:
+        if not validate_file_size(len(content)):
             raise HTTPException(
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                detail="File size exceeds 5MB limit"
+                detail="File size exceeds 10MB limit"
             )
         
         # Create form data model
@@ -398,7 +534,16 @@ async def submit_banking_details(
         # Get vendor_id from token, or look it up by email if not present
         vendor_id = await get_vendor_id_from_token(current_vendor, cosmos)
         
-        blob_name = f"{vendor_id}/banking-details-{uuid4()}.pdf"
+        # Preserve original file extension from filename
+        import os
+        original_filename = banking_pdf.filename or "document"
+        file_extension = os.path.splitext(original_filename)[1] or ".pdf"
+        # Normalize extension to lowercase and ensure it starts with dot
+        if not file_extension.startswith('.'):
+            file_extension = '.' + file_extension
+        file_extension = file_extension.lower()
+        
+        blob_name = f"{vendor_id}/banking-details-{uuid4()}{file_extension}"
         
         blob_url = await blob_service.upload_document(
             file_content=content,
@@ -502,16 +647,19 @@ async def submit_compliance_details(
     Checks if all forms are complete and updates vendor status
     """
     try:
-        # Validate file is PDF
-        if not compliance_pdf.content_type == "application/pdf":
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only PDF files allowed")
+        # Validate file type (PDF, Word, or Images)
+        if not validate_file_type(compliance_pdf.content_type):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid file type. Accepted formats: PDF, Word (.doc, .docx), Images (.jpg, .jpeg, .png)"
+            )
         
-        # Validate file size (5MB max)
+        # Validate file size (10MB max)
         content = await compliance_pdf.read()
-        if len(content) > 5 * 1024 * 1024:
+        if not validate_file_size(len(content)):
             raise HTTPException(
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                detail="File size exceeds 5MB limit"
+                detail="File size exceeds 10MB limit"
             )
         
         # Parse date strings to date objects
@@ -642,7 +790,16 @@ async def submit_compliance_details(
         # Get vendor_id from token, or look it up by email if not present
         vendor_id = await get_vendor_id_from_token(current_vendor, cosmos)
         
-        blob_name = f"{vendor_id}/compliance-details-{uuid4()}.pdf"
+        # Preserve original file extension from filename
+        import os
+        original_filename = compliance_pdf.filename or "document"
+        file_extension = os.path.splitext(original_filename)[1] or ".pdf"
+        # Normalize extension to lowercase and ensure it starts with dot
+        if not file_extension.startswith('.'):
+            file_extension = '.' + file_extension
+        file_extension = file_extension.lower()
+        
+        blob_name = f"{vendor_id}/compliance-details-{uuid4()}{file_extension}"
         
         blob_url = await blob_service.upload_document(
             file_content=content,
@@ -974,6 +1131,116 @@ async def download_pdf(
     except Exception as e:
         logger.error(f"PDF download failed: {str(e)}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Failed to generate PDF: {str(e)}")
+
+
+@router.post(
+    "/onboard/draft/{section}",
+    summary="Save form draft",
+    description="Save form data as draft (auto-save or manual)"
+)
+async def save_draft(
+    section: str,
+    form_data: Dict[str, Any] = Body(...),
+    current_vendor: Dict = Depends(get_current_vendor)
+):
+    """
+    Save form draft for a specific section
+    """
+    try:
+        from app.services.cosmos_service import get_cosmos_service
+        
+        cosmos = await get_cosmos_service()
+        vendor_id = await get_vendor_id_from_token(current_vendor, cosmos)
+        
+        # Validate section
+        valid_sections = ["business", "contact", "banking", "compliance"]
+        if section not in valid_sections:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid section. Must be one of: {', '.join(valid_sections)}"
+            )
+        
+        # Save draft to Cosmos DB
+        draft_id = f"{vendor_id}_{section}_draft"
+        draft_doc = {
+            "id": draft_id,
+            "vendor_id": vendor_id,
+            "section": section,
+            "form_data": form_data,
+            "saved_at": datetime.utcnow().isoformat(),
+            "is_draft": True
+        }
+        
+        await cosmos.upsert_item(
+            container_name=settings.COSMOS_CONTAINER_Vendordetails,
+            item=draft_doc
+        )
+        
+        return {
+            "success": True,
+            "draft_id": draft_id,
+            "section": section,
+            "saved_at": draft_doc["saved_at"]
+        }
+        
+    except Exception as e:
+        logger.error(f"Draft save failed: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to save draft: {str(e)}")
+
+
+@router.get(
+    "/onboard/draft/{section}",
+    summary="Load form draft",
+    description="Retrieve saved draft for a specific section"
+)
+async def load_draft(
+    section: str,
+    current_vendor: Dict = Depends(get_current_vendor)
+):
+    """
+    Load saved draft for a specific section
+    """
+    try:
+        from app.services.cosmos_service import get_cosmos_service
+        
+        cosmos = await get_cosmos_service()
+        vendor_id = await get_vendor_id_from_token(current_vendor, cosmos)
+        
+        # Validate section
+        valid_sections = ["business", "contact", "banking", "compliance"]
+        if section not in valid_sections:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid section. Must be one of: {', '.join(valid_sections)}"
+            )
+        
+        # Load draft from Cosmos DB
+        draft_id = f"{vendor_id}_{section}_draft"
+        try:
+            draft_doc = await cosmos.read_item(
+                container_name=settings.COSMOS_CONTAINER_Vendordetails,
+                item_id=draft_id
+            )
+            
+            if draft_doc.get("is_draft"):
+                return {
+                    "exists": True,
+                    "form_data": draft_doc.get("form_data", {}),
+                    "saved_at": draft_doc.get("saved_at")
+                }
+        except Exception:
+            # Draft doesn't exist
+            pass
+        
+        return {
+            "exists": False,
+            "form_data": {},
+            "saved_at": None
+        }
+        
+    except Exception as e:
+        logger.error(f"Draft load failed: {str(e)}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Failed to load draft: {str(e)}")
 
 
 @router.get(

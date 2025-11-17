@@ -4,13 +4,21 @@ Calculates dashboard metrics and analytics
 """
 
 from agno.agent import Agent
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 from datetime import datetime, timedelta
 import logging
 
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+
+# Try to import Agno tools (optional dependency)
+try:
+    from agno.tools.duckduckgo import DuckDuckGoTools
+    WEB_SEARCH_AVAILABLE = True
+except ImportError:
+    WEB_SEARCH_AVAILABLE = False
+    logger.warning("DuckDuckGoTools not available - web search features disabled")
 
 
 class InsightsAgent(Agent):
@@ -23,12 +31,20 @@ class InsightsAgent(Agent):
         self,
         db=None,
         enable_user_memories=False,
-        tool_call_limit=None
+        tool_call_limit=None,
+        enable_web_search: bool = False
     ):
+        # Prepare tools list
+        tools = []
+        if enable_web_search and WEB_SEARCH_AVAILABLE:
+            tools.append(DuckDuckGoTools())
+            logger.info("InsightsAgent initialized with web search capabilities")
+        
         super().__init__(
             name="InsightsAgent",
             role="Analytics & Reporting Specialist",
             description="Calculates dashboard metrics and vendor analytics",
+            tools=tools if tools else None,
             instructions=[
                 "You are responsible for generating insights and analytics for the procurement dashboard.",
                 "Calculate real-time metrics: total vendors, onboarding status breakdown, average completion time.",
@@ -37,7 +53,15 @@ class InsightsAgent(Agent):
                 "Use historical data and vendor memories to identify patterns and predict outcomes.",
                 "Format metrics clearly with appropriate units, percentages, and time ranges.",
                 "Flag anomalies: unusually long onboarding times, high error rates, or unusual patterns.",
-                "Remember calculation preferences and reporting requirements using user memories."
+                "Remember calculation preferences and reporting requirements using user memories.",
+                "",
+                "## Web Search Capabilities (if enabled):",
+                "- Search for industry benchmarks and best practices for vendor onboarding",
+                "- Look up regulatory requirements and compliance standards",
+                "- Research vendor verification best practices",
+                "- Find industry-specific onboarding trends and statistics",
+                "- Verify external data sources and cross-reference information",
+                "- Always cite sources when using web search results"
             ],
             expected_output="JSON object with metrics dictionary, trends array, insights list, and timestamp",
             db=db,

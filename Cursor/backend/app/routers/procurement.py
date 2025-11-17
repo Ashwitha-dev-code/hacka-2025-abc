@@ -4,6 +4,7 @@ Vendor request management, dashboard, validation
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query, Body
+from fastapi.responses import Response
 from typing import List, Optional, Dict, Any
 import logging
 from datetime import datetime
@@ -568,3 +569,84 @@ async def get_dashboard_metrics():
             detail=f"Failed to calculate metrics: {str(e)}"
         )
 
+
+@router.get(
+    "/vendors/export/pdf",
+    summary="Export vendors list as PDF",
+    description="Generate and download PDF report of all vendors"
+)
+async def export_vendors_pdf(
+    status_filter: Optional[str] = Query(None, description="Filter by vendor status"),
+    category_filter: Optional[str] = Query(None, description="Filter by vendor category"),
+    search: Optional[str] = Query(None, description="Search by name or email")
+):
+    """
+    Export vendors list as PDF report
+    """
+    try:
+        from app.services.cosmos_service import get_cosmos_service
+        from app.services.pdf_service import get_pdf_service
+        
+        cosmos = await get_cosmos_service()
+        pdf_service = get_pdf_service()
+        
+        # Build query to get vendors
+        query_parts = ["SELECT * FROM c WHERE c.status != 'deleted'"]
+        params = []
+        
+        if status_filter:
+            query_parts.append("AND c.status = @status")
+            params.append({"name": "@status", "value": status_filter})
+        
+        if category_filter:
+            query_parts.append("AND c.vendor_category = @category")
+            params.append({"name": "@category", "value": category_filter})
+        
+        if search:
+            query_parts.append("AND (CONTAINS(LOWER(c.vendor_name), LOWER(@search)) OR CONTAINS(LOWER(c.vendor_email), LOWER(@search)))")
+            params.append({"name": "@search", "value": search})
+        
+        query_parts.append("ORDER BY c.created_at DESC")
+        
+        query = " ".join(query_parts)
+        
+        vendors = await cosmos.query_items(
+            container_name=settings.COSMOS_CONTAINER_Vendordetails,
+            query=query,
+            parameters=params if params else None
+        )
+        
+        # Generate PDF with vendor list
+        # Create a summary document for PDF
+        vendor_summary = {
+            "total_vendors": len(vendors),
+            "vendors": vendors[:100],  # Limit to 100 for PDF size
+            "exported_at": datetime.utcnow().isoformat(),
+            "filters": {
+                "status": status_filter,
+                "category": category_filter,
+                "search": search
+            }
+        }
+        
+        pdf_bytes = pdf_service.generate_vendor_list_pdf(vendor_summary)
+        
+        # Generate filename
+        timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+        filename = f"vendors-export-{timestamp}.pdf"
+        
+        # Return PDF as download
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"'
+            }
+        )
+        
+    except Exception as e:
+        logger.error(f"PDF export failed: {str(e)}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to export PDF: {str(e)}"
+        )

@@ -11,11 +11,15 @@ import logging
 
 from app.core.config import settings
 from app.core.logging_config import setup_logging
-from app.routers import auth, procurement, vendor, followups, health
+from app.core.monitoring import initialize_monitoring
+from app.routers import auth, procurement, vendor, followups, health, chatbot, metrics
 
 # Setup structured logging
 setup_logging()
 logger = logging.getLogger(__name__)
+
+# Initialize monitoring
+initialize_monitoring()
 
 
 @asynccontextmanager
@@ -105,6 +109,8 @@ app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
 app.include_router(procurement.router, prefix="/api/procurement", tags=["Procurement"])
 app.include_router(vendor.router, prefix="/api/vendor", tags=["Vendor Onboarding"])
 app.include_router(followups.router, prefix="/api/followups", tags=["Follow-ups"])
+app.include_router(chatbot.router, prefix="/api/chatbot", tags=["Chatbot"])
+app.include_router(metrics.router, prefix="/api/metrics", tags=["Metrics"])
 
 
 @app.get("/")

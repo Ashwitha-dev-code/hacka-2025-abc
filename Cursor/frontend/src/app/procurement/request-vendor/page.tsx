@@ -3,9 +3,26 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiClient } from "@/lib/api-client";
+import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Textarea } from "@/components/ui/textarea";
+import { Building2, Mail, User, Phone, Tag, FileText, ArrowLeft, Send } from "lucide-react";
+import Link from "next/link";
 
 export default function RequestVendorPage() {
   const router = useRouter();
+  const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [formData, setFormData] = useState({
@@ -39,38 +56,62 @@ export default function RequestVendorPage() {
       // Check if email was sent successfully
       if (result.onboarding_link_sent) {
         // Email sent successfully
-        alert(
-          `Vendor request created successfully! Invitation email sent to ${formData.vendor_email}`
-        );
+        toast({
+          title: "Vendor request created",
+          description: `Invitation email sent to ${formData.vendor_email}`,
+        });
         router.push("/procurement/dashboard");
       } else {
         // Vendor created but email failed - show onboarding link
         const onboardingLink = result.onboarding_link;
         const emailError = result.email_error || "Email sending failed";
         
-        const message = `Vendor request created successfully!\n\n` +
-          `However, the invitation email could not be sent:\n${emailError}\n\n` +
-          `Please manually send this onboarding link to the vendor:\n${onboardingLink}\n\n` +
-          `Click OK to copy the link to clipboard.`;
-        
-        if (confirm(message)) {
-          // Copy link to clipboard
-          if (navigator.clipboard) {
-            await navigator.clipboard.writeText(onboardingLink);
-            alert("Onboarding link copied to clipboard!");
-          }
+        // Copy link to clipboard automatically
+        if (navigator.clipboard && onboardingLink) {
+          await navigator.clipboard.writeText(onboardingLink);
         }
+        
+        toast({
+          title: "Vendor created, but email failed",
+          description: `Onboarding link copied to clipboard. Please send it manually: ${emailError}`,
+          variant: "destructive",
+        });
         router.push("/procurement/dashboard");
       }
     } catch (err: any) {
       // Extract detailed error information
-      const errorDetail = err.response?.data?.detail || err.message || "Failed to create vendor request";
       const errorStatus = err.response?.status;
       const errorData = err.response?.data;
+      const rawErrorDetail = err.response?.data?.detail || err.message || "Failed to create vendor request";
+      
+      // Format error detail - handle both string and array of validation errors
+      let errorDetail: string;
+      if (Array.isArray(rawErrorDetail)) {
+        // FastAPI validation errors come as array of objects
+        errorDetail = rawErrorDetail
+          .map((error: any) => {
+            if (typeof error === "string") {
+              return error;
+            }
+            // Format validation error object: {type, loc, msg, input, ctx}
+            const field = Array.isArray(error.loc) ? error.loc.slice(1).join(".") : "field";
+            const message = error.msg || "Validation error";
+            return `${field}: ${message}`;
+          })
+          .join("\n");
+      } else if (typeof rawErrorDetail === "object" && rawErrorDetail !== null) {
+        // Single error object
+        const field = Array.isArray(rawErrorDetail.loc) ? rawErrorDetail.loc.slice(1).join(".") : "field";
+        const message = rawErrorDetail.msg || "Validation error";
+        errorDetail = `${field}: ${message}`;
+      } else {
+        errorDetail = String(rawErrorDetail);
+      }
       
       console.error("Vendor creation error:", {
         status: errorStatus,
         detail: errorDetail,
+        rawDetail: rawErrorDetail,
         fullError: err,
         responseData: errorData,
         code: err.code,
@@ -82,17 +123,17 @@ export default function RequestVendorPage() {
       // Check if vendor was created but email failed (partial success)
       if (errorData?.onboarding_link) {
         const onboardingLink = errorData.onboarding_link;
-        const message = `Vendor created but email failed!\n\n` +
-          `Error: ${errorDetail}\n\n` +
-          `Onboarding link: ${onboardingLink}\n\n` +
-          `Click OK to copy the link to clipboard.`;
         
-        if (confirm(message)) {
-          if (navigator.clipboard) {
-            await navigator.clipboard.writeText(onboardingLink);
-            alert("Onboarding link copied to clipboard!");
-          }
+        // Copy link to clipboard automatically
+        if (navigator.clipboard) {
+          await navigator.clipboard.writeText(onboardingLink);
         }
+        
+        toast({
+          title: "Vendor created, but email failed",
+          description: `Onboarding link copied to clipboard. Error: ${errorDetail}`,
+          variant: "destructive",
+        });
         router.push("/procurement/dashboard");
       } else {
         // Complete failure - show detailed error
@@ -112,8 +153,11 @@ export default function RequestVendorPage() {
             displayError = `Network error: ${err.message || err.code || "Unknown error"}. Please check if the backend server is running.`;
           }
         } else {
-          // Add helpful context for HTTP errors
-          if (errorDetail.includes("AGNO runtime not initialized")) {
+          // Handle HTTP status codes
+          if (errorStatus === 422) {
+            // Validation errors - already formatted above
+            displayError = `Validation errors:\n${errorDetail}`;
+          } else if (errorDetail.includes("AGNO runtime not initialized")) {
             displayError = "Backend initialization error: AGNO agents are not initialized. Please restart the backend server and try again.";
           } else if (errorStatus === 500) {
             displayError = `Server error: ${errorDetail}. Please check the backend logs for more details.`;
@@ -134,167 +178,188 @@ export default function RequestVendorPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-12">
-      <div className="container mx-auto px-4 max-w-2xl">
-        <div className="bg-white rounded-lg shadow-md p-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
+    <div className="min-h-screen bg-gradient-hero py-12">
+      <div className="container mx-auto px-4 max-w-3xl">
+        {/* Header with gradient */}
+        <div className="mb-8">
+          <Link href="/procurement/dashboard">
+            <Button variant="ghost" className="mb-4 text-brand-600 hover:text-brand-700">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Dashboard
+            </Button>
+          </Link>
+          <h1 className="text-4xl font-bold gradient-text mb-2">
             Request New Vendor
           </h1>
-          <p className="text-gray-600 mb-8">
+          <p className="text-gray-600 text-lg">
             Fill in the vendor details to send an onboarding invitation
           </p>
-
-          {error && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Vendor Name */}
-            <div>
-              <label
-                htmlFor="vendor_name"
-                className="block text-sm font-medium text-gray-700 mb-2"
-              >
-                Vendor Name <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                id="vendor_name"
-                name="vendor_name"
-                value={formData.vendor_name}
-                onChange={handleChange}
-                required
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="ABC Technologies Pvt. Ltd."
-              />
-            </div>
-
-            {/* Vendor Email */}
-            <div>
-              <label
-                htmlFor="vendor_email"
-                className="block text-sm font-medium text-gray-700 mb-2"
-              >
-                Vendor Email <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="email"
-                id="vendor_email"
-                name="vendor_email"
-                value={formData.vendor_email}
-                onChange={handleChange}
-                required
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="vendor@abc.com"
-              />
-              <p className="text-xs text-gray-500 mt-1">
-                Onboarding invitation will be sent to this email
-              </p>
-            </div>
-
-            {/* Contact Person */}
-            <div>
-              <label
-                htmlFor="contact_person"
-                className="block text-sm font-medium text-gray-700 mb-2"
-              >
-                Contact Person
-              </label>
-              <input
-                type="text"
-                id="contact_person"
-                name="contact_person"
-                value={formData.contact_person}
-                onChange={handleChange}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="John Doe"
-              />
-            </div>
-
-            {/* Contact Number */}
-            <div>
-              <label
-                htmlFor="contact_number"
-                className="block text-sm font-medium text-gray-700 mb-2"
-              >
-                Contact Number
-              </label>
-              <input
-                type="tel"
-                id="contact_number"
-                name="contact_number"
-                value={formData.contact_number}
-                onChange={handleChange}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="+91 9876543210"
-              />
-            </div>
-
-            {/* Vendor Category */}
-            <div>
-              <label
-                htmlFor="vendor_category"
-                className="block text-sm font-medium text-gray-700 mb-2"
-              >
-                Vendor Category
-              </label>
-              <select
-                id="vendor_category"
-                name="vendor_category"
-                value={formData.vendor_category}
-                onChange={handleChange}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              >
-                <option value="">Select category...</option>
-                <option value="IT Supplier">IT Supplier</option>
-                <option value="Logistics">Logistics</option>
-                <option value="Office Supplies">Office Supplies</option>
-                <option value="Consulting">Consulting</option>
-                <option value="Manufacturing">Manufacturing</option>
-                <option value="Other">Other</option>
-              </select>
-            </div>
-
-            {/* Remarks */}
-            <div>
-              <label
-                htmlFor="remarks"
-                className="block text-sm font-medium text-gray-700 mb-2"
-              >
-                Remarks
-              </label>
-              <textarea
-                id="remarks"
-                name="remarks"
-                value={formData.remarks}
-                onChange={handleChange}
-                rows={3}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="Additional notes or special requirements..."
-              />
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex gap-4 pt-4">
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className="flex-1 px-6 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={loading}
-                className="flex-1 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
-              >
-                {loading ? "Sending Invitation..." : "Send Invitation"}
-              </button>
-            </div>
-          </form>
         </div>
+
+        <Card className="border-2 shadow-xl bg-gradient-card">
+          <CardHeader className="bg-gradient-to-r from-white to-blue-50/50 border-b-2">
+            <CardTitle className="text-2xl font-bold flex items-center gap-2">
+              <Building2 className="h-6 w-6 text-brand-600" />
+              Vendor Information
+            </CardTitle>
+            <CardDescription className="text-base">
+              Provide vendor details to initiate the onboarding process
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-8">
+            {error && (
+              <Alert variant="destructive" className="mb-6 border-2">
+                <AlertDescription className="whitespace-pre-line">{error}</AlertDescription>
+              </Alert>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Vendor Name */}
+              <div className="space-y-2">
+                <Label htmlFor="vendor_name" className="text-sm font-semibold flex items-center gap-2">
+                  <Building2 className="h-4 w-4 text-brand-600" />
+                  Vendor Name <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  type="text"
+                  id="vendor_name"
+                  name="vendor_name"
+                  value={formData.vendor_name}
+                  onChange={handleChange}
+                  required
+                  className="border-2 focus:border-brand-500 focus:ring-brand-500 h-11"
+                  placeholder="ABC Technologies Pvt. Ltd."
+                />
+              </div>
+
+              {/* Vendor Email */}
+              <div className="space-y-2">
+                <Label htmlFor="vendor_email" className="text-sm font-semibold flex items-center gap-2">
+                  <Mail className="h-4 w-4 text-brand-600" />
+                  Vendor Email <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  type="email"
+                  id="vendor_email"
+                  name="vendor_email"
+                  value={formData.vendor_email}
+                  onChange={handleChange}
+                  required
+                  className="border-2 focus:border-brand-500 focus:ring-brand-500 h-11"
+                  placeholder="vendor@abc.com"
+                />
+                <p className="text-xs text-gray-500 flex items-center gap-1">
+                  <Mail className="h-3 w-3" />
+                  Onboarding invitation will be sent to this email
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Contact Person */}
+                <div className="space-y-2">
+                  <Label htmlFor="contact_person" className="text-sm font-semibold flex items-center gap-2">
+                    <User className="h-4 w-4 text-brand-600" />
+                    Contact Person
+                  </Label>
+                  <Input
+                    type="text"
+                    id="contact_person"
+                    name="contact_person"
+                    value={formData.contact_person}
+                    onChange={handleChange}
+                    className="border-2 focus:border-brand-500 focus:ring-brand-500 h-11"
+                    placeholder="John Doe"
+                  />
+                </div>
+
+                {/* Contact Number */}
+                <div className="space-y-2">
+                  <Label htmlFor="contact_number" className="text-sm font-semibold flex items-center gap-2">
+                    <Phone className="h-4 w-4 text-brand-600" />
+                    Contact Number
+                  </Label>
+                  <Input
+                    type="tel"
+                    id="contact_number"
+                    name="contact_number"
+                    value={formData.contact_number}
+                    onChange={handleChange}
+                    className="border-2 focus:border-brand-500 focus:ring-brand-500 h-11"
+                    placeholder="+91 9876543210"
+                  />
+                </div>
+              </div>
+
+              {/* Vendor Category */}
+              <div className="space-y-2">
+                <Label htmlFor="vendor_category" className="text-sm font-semibold flex items-center gap-2">
+                  <Tag className="h-4 w-4 text-brand-600" />
+                  Vendor Category
+                </Label>
+                <Select value={formData.vendor_category} onValueChange={(value) => setFormData({ ...formData, vendor_category: value })}>
+                  <SelectTrigger className="border-2 focus:border-brand-500 h-11">
+                    <SelectValue placeholder="Select category..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="IT Supplier">IT Supplier</SelectItem>
+                    <SelectItem value="Logistics">Logistics</SelectItem>
+                    <SelectItem value="Office Supplies">Office Supplies</SelectItem>
+                    <SelectItem value="Consulting">Consulting</SelectItem>
+                    <SelectItem value="Manufacturing">Manufacturing</SelectItem>
+                    <SelectItem value="Other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Remarks */}
+              <div className="space-y-2">
+                <Label htmlFor="remarks" className="text-sm font-semibold flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-brand-600" />
+                  Remarks
+                </Label>
+                <Textarea
+                  id="remarks"
+                  name="remarks"
+                  value={formData.remarks}
+                  onChange={handleChange}
+                  rows={4}
+                  className="border-2 focus:border-brand-500 focus:ring-brand-500 resize-none"
+                  placeholder="Additional notes or special requirements..."
+                />
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-4 pt-6 border-t-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => router.back()}
+                  className="flex-1 border-2 h-12 text-base font-semibold"
+                >
+                  <ArrowLeft className="h-4 w-4 mr-2" />
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 btn-gradient h-12 text-base font-semibold"
+                >
+                  {loading ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-4 w-4 mr-2" />
+                      Send Invitation
+                    </>
+                  )}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

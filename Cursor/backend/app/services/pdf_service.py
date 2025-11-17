@@ -217,6 +217,121 @@ class PDFService:
             logger.error(f"PDF generation failed: {str(e)}", exc_info=True)
             raise
 
+    def generate_vendor_list_pdf(
+        self,
+        vendor_summary: Dict[str, Any]
+    ) -> bytes:
+        """
+        Generate PDF report of vendor list
+        
+        Args:
+            vendor_summary: Dictionary containing vendors list and metadata
+        
+        Returns:
+            PDF bytes
+        """
+        try:
+            buffer = io.BytesIO()
+            doc = SimpleDocTemplate(
+                buffer,
+                pagesize=letter,
+                rightMargin=72,
+                leftMargin=72,
+                topMargin=72,
+                bottomMargin=18
+            )
+            
+            story = []
+            
+            # Title
+            title = Paragraph("Vendor List Report", self.styles['CustomTitle'])
+            story.append(title)
+            story.append(Spacer(1, 0.2*inch))
+            
+            # Summary info
+            summary_info = [
+                ["Total Vendors:", str(vendor_summary.get("total_vendors", 0))],
+                ["Exported At:", vendor_summary.get("exported_at", "N/A")],
+            ]
+            
+            filters = vendor_summary.get("filters", {})
+            if filters.get("status"):
+                summary_info.append(["Status Filter:", filters["status"]])
+            if filters.get("category"):
+                summary_info.append(["Category Filter:", filters["category"]])
+            if filters.get("search"):
+                summary_info.append(["Search Term:", filters["search"]])
+            
+            summary_table = Table(summary_info, colWidths=[2*inch, 4*inch])
+            summary_table.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (0, -1), colors.HexColor('#f0f0f0')),
+                ('TEXTCOLOR', (0, 0), (-1, -1), colors.black),
+                ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+                ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
+                ('FONTNAME', (1, 0), (1, -1), 'Helvetica'),
+                ('FONTSIZE', (0, 0), (-1, -1), 10),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 8),
+                ('TOPPADDING', (0, 0), (-1, -1), 8),
+                ('GRID', (0, 0), (-1, -1), 1, colors.grey)
+            ]))
+            story.append(summary_table)
+            story.append(Spacer(1, 0.3*inch))
+            
+            # Vendor list table
+            vendors = vendor_summary.get("vendors", [])
+            if vendors:
+                story.append(Paragraph("Vendor List", self.styles['SectionHeading']))
+                
+                # Table headers
+                headers = [["Vendor Name", "Email", "Status", "Category", "Created"]]
+                
+                # Table data
+                table_data = headers.copy()
+                for vendor in vendors:
+                    table_data.append([
+                        vendor.get("vendor_name", "N/A")[:30],  # Truncate long names
+                        vendor.get("vendor_email", "N/A")[:30],
+                        vendor.get("status", "N/A"),
+                        vendor.get("vendor_category", "N/A")[:20] if vendor.get("vendor_category") else "N/A",
+                        vendor.get("created_at", "N/A")[:10] if vendor.get("created_at") else "N/A"
+                    ])
+                
+                vendor_table = Table(table_data, colWidths=[1.5*inch, 1.8*inch, 1.2*inch, 1*inch, 1*inch])
+                vendor_table.setStyle(TableStyle([
+                    ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#0066cc')),
+                    ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
+                    ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
+                    ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+                    ('FONTNAME', (0, 1), (-1, -1), 'Helvetica'),
+                    ('FONTSIZE', (0, 0), (-1, -1), 9),
+                    ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+                    ('TOPPADDING', (0, 0), (-1, -1), 6),
+                    ('GRID', (0, 0), (-1, -1), 1, colors.grey),
+                    ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#f9f9f9')])
+                ]))
+                story.append(vendor_table)
+            else:
+                story.append(Paragraph("No vendors found matching the criteria.", self.styles['Normal']))
+            
+            # Footer
+            story.append(Spacer(1, 0.3*inch))
+            footer_text = f"Generated on {datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S UTC')}"
+            story.append(Paragraph(footer_text, self.styles['Normal']))
+            
+            # Build PDF
+            doc.build(story)
+            
+            # Get PDF bytes
+            pdf_bytes = buffer.getvalue()
+            buffer.close()
+            
+            logger.info(f"Vendor list PDF generated successfully: {len(vendors)} vendors")
+            return pdf_bytes
+            
+        except Exception as e:
+            logger.error(f"Vendor list PDF generation failed: {str(e)}", exc_info=True)
+            raise
+
 
 # Singleton instance
 _pdf_service: Optional[PDFService] = None

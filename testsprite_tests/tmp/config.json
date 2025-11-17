@@ -1,0 +1,18 @@
+{
+  "status": "commited",
+  "type": "frontend",
+  "scope": "codebase",
+  "localEndpoint": "http://localhost:3000",
+  "loginUser": "richardson",
+  "loginPassword": "123455",
+  "executionArgs": {
+    "projectName": "hack-2025",
+    "projectPath": "C:\\Users\\rgunde\\OneDrive\\hack-2025",
+    "testIds": [],
+    "additionalInstruction": "Generate comprehensive frontend UI tests covering all pages: landing page, procurement dashboard, vendor request form, vendor onboarding wizard, chatbot interface, and auth/login. Ensure tests use headless=True with video recording enabled. All tests should be properly formatted as pytest async functions with @pytest.mark.asyncio decorator. Tests should use proper page references (not context.pages[-1]) and robust selectors.",
+    "envs": {
+      "API_KEY": "sk-user-7mtUkvZeieeaqInpqjIdxLjapXNeVbxY6UzxQZZ42oCn2CZ5uC5UQcIjlqdx7lA-Op0sSM58vrK_FPreY-71f6JL9ntZayyWC3p96ssb6VrZ5Utu8k_IAyvKvVfMJAKP0FE"
+    }
+  },
+  "proxy": "http://efc72571-6637-4ae8-b959-19844be9c534:hhxZzzx4hxKR90stlQUOkNGhEXbFhwaw@tun.testsprite.com:8080"
+}

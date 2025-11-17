@@ -44,4 +44,19 @@ httpx
 
 # Monitoring
 prometheus-client
+opentelemetry-api>=1.20.0
+opentelemetry-sdk>=1.20.0
+azure-monitor-opentelemetry>=1.1.0
+opentelemetry-instrumentation-fastapi>=0.42b0
+opentelemetry-instrumentation-httpx>=0.42b0
 
+
+# Azure Cosmos DB Related
+aiohttp
+aiohttp-cors
+azure-cosmos
+azure-storage-blob 
+azure-ai-formrecognizer
+ 
+# MongoDB Related
+pymongo

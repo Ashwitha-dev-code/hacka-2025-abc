@@ -1,386 +1,178 @@
-# Deployment Guide - Intelligent Vendor Onboarding System
+# Deployment Guide
 
-## Prerequisites
+This guide covers deploying the Intelligent Vendor Onboarding System to production.
 
-- Azure Subscription with required permissions
-- Azure CLI installed and configured
-- Node.js 18+ and npm
-- Python 3.11+ and pip
-- Azure DevOps account (for CI/CD)
-- Git repository
+## Overview
 
-## Azure Resources Required
-
-### 1. Azure Cosmos DB
-```bash
-# Create Cosmos DB account with MongoDB API
-az cosmosdb create \
-  --name techtribe-cosmosdb \
-  --resource-group vendor-onboarding-rg \
-  --kind MongoDB \
-  --server-version 4.2 \
-  --default-consistency-level Eventual \
-  --locations regionName=eastus
-
-# Create database
-az cosmosdb mongodb database create \
-  --account-name techtribe-cosmosdb \
-  --resource-group vendor-onboarding-rg \
-  --name procurement
-
-# Create collections
-collections=("Vendordetails" "OTPs" "Followups" "ValidationResults" "BankingDetails" "Businessdetails" "ComplianceCertifications" "ContactDetails")
-
-for collection in "${collections[@]}"; do
-  az cosmosdb mongodb collection create \
-    --account-name techtribe-cosmosdb \
-    --resource-group vendor-onboarding-rg \
-    --database-name procurement \
-    --name $collection
-done
-```
-
-### 2. Azure OpenAI
-```bash
-# Create Azure OpenAI resource
-az cognitiveservices account create \
-  --name hackathon2025openaiendpoint \
-  --resource-group vendor-onboarding-rg \
-  --kind OpenAI \
-  --sku S0 \
-  --location eastus
-
-# Deploy GPT-4o-mini model
-az cognitiveservices account deployment create \
-  --name hackathon2025openaiendpoint \
-  --resource-group vendor-onboarding-rg \
-  --deployment-name gpt-4o-mini \
-  --model-name gpt-4o-mini \
-  --model-version "2024-07-18" \
-  --model-format OpenAI \
-  --sku-name Standard
-```
-
-### 3. Azure Document Intelligence
-```bash
-# Create Document Intelligence resource
-az cognitiveservices account create \
-  --name hackathon2025documentintelligence \
-  --resource-group vendor-onboarding-rg \
-  --kind FormRecognizer \
-  --sku S0 \
-  --location eastus
-```
-
-### 4. Azure Blob Storage
-```bash
-# Create storage account
-az storage account create \
-  --name techtribesa \
-  --resource-group vendor-onboarding-rg \
-  --location eastus \
-  --sku Standard_LRS
-
-# Create containers
-az storage container create \
-  --name documentloading \
-  --account-name techtribesa
-
-az storage container create \
-  --name vendor-reports \
-  --account-name techtribesa
-```
-
-### 5. Azure Communication Services
-```bash
-# Create Communication Services resource
-az communication create \
-  --name techtribecommunicationservices \
-  --resource-group vendor-onboarding-rg \
-  --location global \
-  --data-location UnitedStates
-
-# Configure email domain (follow Azure portal steps)
-```
-
-### 6. Azure Web App
-```bash
-# Create App Service Plan
-az appservice plan create \
-  --name vendor-onboarding-plan \
-  --resource-group vendor-onboarding-rg \
-  --sku B1 \
-  --is-linux
-
-# Create Web App
-az webapp create \
-  --name vendor-onboarding-api \
-  --resource-group vendor-onboarding-rg \
-  --plan vendor-onboarding-plan \
-  --runtime "PYTHON:3.11"
-
-# Enable logging
-az webapp log config \
-  --name vendor-onboarding-api \
-  --resource-group vendor-onboarding-rg \
-  --application-logging filesystem \
-  --detailed-error-messages true \
-  --failed-request-tracing true \
-  --level verbose
-```
-
-## Backend Deployment (Azure Web App)
-
-### Method 1: Azure DevOps Pipeline (Recommended)
-
-1. **Set up Azure DevOps Project**:
-   - Create new project
-   - Connect to GitHub repository
-   - Create service connection to Azure subscription
-
-2. **Configure Pipeline**:
-   - Pipeline file already created: `azure-pipelines.yml`
-   - Set up build triggers (main branch)
-   - Configure environment variables in pipeline
-
-3. **Configure App Settings**:
-```bash
-az webapp config appsettings set \
-  --name vendor-onboarding-api \
-  --resource-group vendor-onboarding-rg \
-  --settings \
-    ENVIRONMENT=production \
-    LOG_LEVEL=INFO \
-    COSMOS_ENDPOINT="<your-cosmos-endpoint>" \
-    COSMOS_KEY="<your-cosmos-key>" \
-    AZURE_OPENAI_ENDPOINT="<your-openai-endpoint>" \
-    AZURE_OPENAI_KEY="<your-openai-key>" \
-    ...
-```
-
-4. **Deploy**:
-```bash
-# Commit and push to main branch
-git add .
-git commit -m "Initial deployment"
-git push origin main
-
-# Azure DevOps pipeline will automatically:
-# 1. Run tests
-# 2. Build application
-# 3. Deploy to Azure Web App
-```
-
-### Method 2: Manual Deployment (Quick Test)
-
-```bash
-cd backend
-
-# Create deployment package
-zip -r deploy.zip . -x "*.git*" -x "*__pycache__*" -x "venv/*"
-
-# Deploy to Azure Web App
-az webapp deployment source config-zip \
-  --name vendor-onboarding-api \
-  --resource-group vendor-onboarding-rg \
-  --src deploy.zip
-
-# Set startup command
-az webapp config set \
-  --name vendor-onboarding-api \
-  --resource-group vendor-onboarding-rg \
-  --startup-file "uvicorn app.main:app --host 0.0.0.0 --port 8000"
-
-# Restart web app
-az webapp restart \
-  --name vendor-onboarding-api \
-  --resource-group vendor-onboarding-rg
-```
+- **Frontend**: Deploy to Vercel
+- **Backend**: Deploy to Render (or run locally)
 
 ## Frontend Deployment (Vercel)
 
-### Step 1: Connect Repository to Vercel
+### Prerequisites
+- Vercel account (free tier available)
+- GitHub repository connected
+
+### Steps
+
+1. **Install Vercel CLI** (optional, can use web interface)
+   ```bash
+   npm i -g vercel
+   ```
+
+2. **Deploy from Frontend Directory**
+   ```bash
+   cd Cursor/frontend
+   vercel
+   ```
+
+3. **Configure Environment Variables**
+   - Go to Vercel Dashboard → Your Project → Settings → Environment Variables
+   - Add: `NEXT_PUBLIC_API_BASE_URL` = Your backend URL (e.g., `https://hacke-backend.onrender.com`)
+
+4. **Redeploy**
+   - After adding environment variables, trigger a new deployment
+   - Or push to GitHub if connected
+
+### Alternative: GitHub Integration
 1. Go to [vercel.com](https://vercel.com)
-2. Click "Import Project"
-3. Connect GitHub repository
-4. Select `frontend/` directory as root
+2. Import your GitHub repository
+3. Set root directory to `Cursor/frontend`
+4. Add environment variables
+5. Deploy
 
-### Step 2: Configure Environment Variables
-In Vercel project settings, add:
-```
-NEXT_PUBLIC_API_BASE_URL=https://vendor-onboarding-api.azurewebsites.net
-NEXT_PUBLIC_ENVIRONMENT=production
-```
+## Backend Deployment (Render)
 
-### Step 3: Configure Build Settings
-- Framework Preset: Next.js
-- Root Directory: `frontend`
-- Build Command: `npm run build`
-- Output Directory: `.next`
-- Install Command: `npm install`
+### Prerequisites
+- Render account (free tier available)
+- GitHub repository connected
 
-### Step 4: Deploy
-```bash
-# Install Vercel CLI
-npm i -g vercel
+### Steps
 
-# Deploy from frontend directory
-cd frontend
-vercel --prod
-```
+1. **Create New Web Service**
+   - Go to [render.com](https://render.com)
+   - Click "New +" → "Web Service"
+   - Connect your GitHub repository
 
-## Post-Deployment Verification
+2. **Configure Service**
+   - **Name**: `hacke-backend` (or your preferred name)
+   - **Root Directory**: `Cursor/backend`
+   - **Environment**: `Python 3`
+   - **Build Command**: `pip install -r requirements.txt`
+   - **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
 
-### Backend Health Checks
-```bash
-# Basic health
-curl https://vendor-onboarding-api.azurewebsites.net/api/health
+3. **Set Environment Variables**
+   Add all required variables from `Cursor/backend/app/core/config.py`:
+   
+   **Required:**
+   - `COSMOS_ENDPOINT` - Azure Cosmos DB endpoint
+   - `COSMOS_KEY` - Azure Cosmos DB key
+   - `AZURE_OPENAI_ENDPOINT` - Azure OpenAI endpoint
+   - `AZURE_OPENAI_KEY` - Azure OpenAI key
+   - `AZURE_DOC_INTEL_ENDPOINT` - Document Intelligence endpoint
+   - `AZURE_DOC_INTEL_KEY` - Document Intelligence key
+   - `AZURE_STORAGE_CONNECTION_STRING` - Blob Storage connection string
+   - `SMTP_USERNAME` - SMTP username
+   - `SMTP_PASSWORD` - SMTP password
+   - `SMTP_FROM_EMAIL` - Sender email
+   - `JWT_SECRET_KEY` - JWT secret (generate a secure random string)
+   - `FRONTEND_URL` - Your Vercel frontend URL
+   - `BACKEND_URL` - Your Render backend URL (will be provided after deployment)
+   - `ADMIN_EMAILS` - Comma-separated admin emails (optional)
 
-# Readiness check (database connection)
-curl https://vendor-onboarding-api.azurewebsites.net/api/health/ready
+   **Optional (with defaults):**
+   - `COSMOS_DATABASE` = `procurement`
+   - `ENVIRONMENT` = `production`
+   - `SMTP_SERVER` = `mail.smtp2go.com`
+   - `SMTP_PORT` = `2525`
+   - `SMTP_USE_TLS` = `true`
 
-# API documentation
-open https://vendor-onboarding-api.azurewebsites.net/docs
-```
+4. **Deploy**
+   - Click "Create Web Service"
+   - Render will build and deploy your backend
+   - Note the service URL (e.g., `https://hacke-backend.onrender.com`)
 
-### Frontend Access
-```bash
-# Open deployed frontend
-open https://your-app.vercel.app
+5. **Update Frontend Backend URL**
+   - Go back to Vercel
+   - Update `NEXT_PUBLIC_API_BASE_URL` to your Render backend URL
+   - Redeploy frontend
 
-# Test procurement portal
-open https://your-app.vercel.app/procurement/dashboard
+## Alternative: Local Backend + Vercel Frontend
 
-# Test vendor login
-open https://your-app.vercel.app/auth/login
-```
+If Render deployment doesn't work, you can run the backend locally:
 
-## Environment Variables Checklist
+### Steps
 
-### Backend (.env in Azure Web App Settings)
-- [ ] COSMOS_ENDPOINT
-- [ ] COSMOS_KEY
-- [ ] COSMOS_DATABASE
-- [ ] All COSMOS_CONTAINER_* variables
-- [ ] AZURE_OPENAI_ENDPOINT
-- [ ] AZURE_OPENAI_KEY
-- [ ] AZURE_OPENAI_DEPLOYMENT_GPT4
-- [ ] AZURE_DOC_INTEL_ENDPOINT
-- [ ] AZURE_DOC_INTEL_KEY
-- [ ] AZURE_STORAGE_CONNECTION_STRING
-- [ ] AZURE_COMMUNICATION_CONNECTION_STRING
-- [ ] AZURE_COMMUNICATION_SENDER_EMAIL
-- [ ] JWT_SECRET_KEY (generate with `openssl rand -hex 32`)
-- [ ] FRONTEND_URL (Vercel URL)
-- [ ] BACKEND_URL (Azure Web App URL)
-- [ ] ENVIRONMENT=production
+1. **Run Backend Locally**
+   ```bash
+   cd Cursor/backend
+   python -m venv venv
+   source venv/bin/activate  # Windows: venv\Scripts\activate
+   pip install -r requirements.txt
+   # Configure .env file
+   uvicorn app.main:app --host 0.0.0.0 --port 8000
+   ```
 
-### Frontend (Vercel Environment Variables)
-- [ ] NEXT_PUBLIC_API_BASE_URL (Azure Web App URL)
+2. **Expose Backend with ngrok** (for HTTPS)
+   ```bash
+   # Install ngrok: https://ngrok.com/download
+   ngrok http 8000
+   # Copy the HTTPS URL (e.g., https://abc123.ngrok.io)
+   ```
 
-## Monitoring Setup
+3. **Deploy Frontend to Vercel**
+   - Set `NEXT_PUBLIC_API_BASE_URL` to your ngrok URL
+   - Deploy as described above
 
-### Application Insights
-```bash
-# Create Application Insights
-az monitor app-insights component create \
-  --app vendor-onboarding-insights \
-  --location eastus \
-  --resource-group vendor-onboarding-rg
+4. **Keep ngrok Running**
+   - Keep the ngrok tunnel active while testing
+   - For production, use Render or another hosting service
 
-# Get instrumentation key
-az monitor app-insights component show \
-  --app vendor-onboarding-insights \
-  --resource-group vendor-onboarding-rg \
-  --query instrumentationKey -o tsv
+## Post-Deployment Checklist
 
-# Add to Web App settings
-az webapp config appsettings set \
-  --name vendor-onboarding-api \
-  --resource-group vendor-onboarding-rg \
-  --settings APPINSIGHTS_INSTRUMENTATIONKEY="<key>"
-```
+- [ ] Backend health check: `https://your-backend-url/api/health`
+- [ ] Frontend loads correctly
+- [ ] API calls from frontend work
+- [ ] CORS is configured correctly
+- [ ] Environment variables are set
+- [ ] HTTPS is enabled (Vercel and Render provide this automatically)
 
 ## Troubleshooting
 
+### CORS Errors
+- Ensure `FRONTEND_URL` in backend matches your Vercel URL exactly
+- Check that CORS middleware is configured correctly in `app/main.py`
+
+### Environment Variables Not Loading
+- Verify all variables are set in Render/Vercel dashboard
+- Check variable names match exactly (case-sensitive)
+- Restart service after adding variables
+
 ### Backend Not Starting
-```bash
-# Check logs
-az webapp log tail \
-  --name vendor-onboarding-api \
-  --resource-group vendor-onboarding-rg
+- Check Render logs for errors
+- Verify all required environment variables are set
+- Check Python version compatibility (3.11+)
 
-# Check app settings
-az webapp config appsettings list \
-  --name vendor-onboarding-api \
-  --resource-group vendor-onboarding-rg
-```
+### Frontend Build Fails
+- Check Vercel build logs
+- Verify `NEXT_PUBLIC_API_BASE_URL` is set
+- Ensure all dependencies are in `package.json`
 
-### Database Connection Issues
-- Verify Cosmos DB firewall allows Azure services
-- Check connection string format
-- Test connection from local machine
-- Verify container names match exactly
+## Security Notes
 
-### Email Not Sending
-- Verify Azure Communication Services domain is verified
-- Check sender email is from verified domain
-- Review email logs in Azure portal
-- Test with different recipient email
+- Never commit `.env` files to Git
+- Use Render/Vercel secrets for sensitive values
+- Generate a strong `JWT_SECRET_KEY` (32+ characters)
+- Keep Azure credentials secure
+- Enable HTTPS only (automatic on Vercel/Render)
 
-## Rollback Procedure
+## Cost Considerations
 
-### Backend Rollback
-```bash
-# List previous deployments
-az webapp deployment list \
-  --name vendor-onboarding-api \
-  --resource-group vendor-onboarding-rg
+- **Vercel**: Free tier includes 100GB bandwidth/month
+- **Render**: Free tier includes 750 hours/month (sleeps after inactivity)
+- **Azure**: Pay-as-you-go for Cosmos DB, OpenAI, Blob Storage
 
-# Rollback to previous version
-az webapp deployment source delete \
-  --name vendor-onboarding-api \
-  --resource-group vendor-onboarding-rg \
-  --slot production
-```
-
-### Frontend Rollback
-```bash
-# In Vercel dashboard:
-# 1. Go to Deployments
-# 2. Find previous working deployment
-# 3. Click "Promote to Production"
-```
-
-## Performance Optimization
-
-### Backend
-- Enable Azure Web App Always On
-- Configure auto-scaling rules
-- Use Azure CDN for static assets
-- Enable Application Insights profiling
-
-### Frontend
-- Use Vercel Edge Network for global CDN
-- Enable image optimization
-- Configure caching headers
-- Use Next.js incremental static regeneration
-
-## Security Checklist
-
-- [ ] No secrets committed to Git
-- [ ] HTTPS enforced for all endpoints
-- [ ] CORS configured with specific origins
-- [ ] Rate limiting enabled
-- [ ] Input validation on all endpoints
-- [ ] File upload size limits enforced
-- [ ] JWT tokens in HttpOnly cookies
-- [ ] Security headers configured
-- [ ] Dependency security audit passed
-
----
-
-**Deployment Status**: Ready for production  
-**Last Updated**: November 2025  
-**Maintained By**: TechTribe Team
-
+For production, consider:
+- Render paid plan (no sleep)
+- Azure App Service for backend (better Azure integration)
+- Vercel Pro for better performance

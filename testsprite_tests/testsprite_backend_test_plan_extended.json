@@ -1,0 +1,153 @@
+[
+  {
+    "id": "TC001",
+    "title": "health_check_endpoint_should_return_service_status_version",
+    "description": "Verify that the /api/health GET endpoint returns a 200 status with the service health status, service name, and version information."
+  },
+  {
+    "id": "TC002",
+    "title": "readiness_probe_should_return_database_status_and_vendor_count",
+    "description": "Verify that the /api/health/ready GET endpoint returns a 200 status with readiness status, database connectivity status, and the count of vendors."
+  },
+  {
+    "id": "TC003",
+    "title": "send_otp_should_generate_and_send_otp_with_rate_limiting",
+    "description": "Test the /api/auth/send-otp POST endpoint to ensure it generates and sends a 6-digit OTP to the specified email, respects the rate limit of 5 requests per hour per email, and returns appropriate success or rate limit exceeded responses."
+  },
+  {
+    "id": "TC004",
+    "title": "verify_otp_should_authenticate_and_return_jwt_tokens",
+    "description": "Test the /api/auth/verify-otp POST endpoint to verify that it correctly validates the OTP for the given email and returns success status along with access and refresh JWT tokens and vendor details."
+  },
+  {
+    "id": "TC005",
+    "title": "set_password_should_store_password_successfully",
+    "description": "Verify that the /api/auth/set-password POST endpoint accepts a password, stores it securely for the vendor account, and returns a success response."
+  },
+  {
+    "id": "TC006",
+    "title": "login_with_password_should_authenticate_and_return_success",
+    "description": "Test the /api/auth/login POST endpoint to ensure it authenticates the vendor using email and password and returns a successful login response."
+  },
+  {
+    "id": "TC007",
+    "title": "create_vendor_request_should_return_vendor_id_and_onboarding_token",
+    "description": "Verify that the /api/procurement/vendor-request POST endpoint allows the procurement team to create a new vendor onboarding request, triggers an invitation email, and returns the vendor ID, status, and onboarding token."
+  },
+  {
+    "id": "TC008",
+    "title": "get_vendors_list_should_return_filtered_and_paginated_results",
+    "description": "Test the /api/procurement/vendors GET endpoint to ensure it returns a list of vendors filtered by status and search query, with correct pagination parameters and total count."
+  },
+  {
+    "id": "TC009",
+    "title": "submit_business_details_should_accept_pdf_and_validate",
+    "description": "Verify that the /api/vendor/business POST endpoint accepts business details with a PDF document upload, validates required fields and document format/size, and returns a success response."
+  },
+  {
+    "id": "TC010",
+    "title": "submit_compliance_details_should_accept_pdf_and_validate",
+    "description": "Verify that the /api/vendor/compliance POST endpoint accepts compliance and certification details with a PDF document upload, validates required fields and document format/size, and returns a success response."
+  },
+  {
+    "id": "TC011",
+    "title": "submit_contact_details_should_accept_pdf_and_validate",
+    "description": "Verify that the /api/vendor/contact POST endpoint accepts contact details with a PDF document upload, validates required fields and document format/size, and returns a success response."
+  },
+  {
+    "id": "TC012",
+    "title": "submit_banking_details_should_accept_pdf_and_validate",
+    "description": "Verify that the /api/vendor/banking POST endpoint accepts banking details with a PDF document upload, validates required fields and document format/size, and returns a success response."
+  },
+  {
+    "id": "TC013",
+    "title": "get_vendor_details_should_return_complete_information",
+    "description": "Verify that the /api/procurement/vendors/{vendor_id} GET endpoint returns complete vendor information including all form sections, validation results, and activity timeline."
+  },
+  {
+    "id": "TC014",
+    "title": "get_procurement_dashboard_should_return_metrics",
+    "description": "Verify that the /api/procurement/dashboard GET endpoint returns dashboard metrics including total vendors, pending validation, validated, and denied counts."
+  },
+  {
+    "id": "TC015",
+    "title": "list_followups_should_return_filtered_results",
+    "description": "Verify that the /api/followups GET endpoint returns a list of follow-ups with optional filters for status and vendor_id, with pagination support."
+  },
+  {
+    "id": "TC016",
+    "title": "get_health_agents_should_return_agent_status",
+    "description": "Verify that the /api/health/agents GET endpoint returns the health status of all AGNO agents including orchestrator, vendor_intake, authentication, document_intel, validation, communication, and insights agents."
+  },
+  {
+    "id": "TC017",
+    "title": "chatbot_chat_should_return_response",
+    "description": "Verify that the /api/chatbot/chat POST endpoint accepts a chat message and returns an appropriate AI-generated response."
+  },
+  {
+    "id": "TC018",
+    "title": "get_metrics_performance_should_return_agent_metrics",
+    "description": "Verify that the /api/metrics/performance GET endpoint returns agent performance metrics with optional filtering by agent_name and time range."
+  },
+  {
+    "id": "TC019",
+    "title": "refresh_token_should_return_new_access_token",
+    "description": "Verify that the /api/auth/refresh-token POST endpoint accepts a valid refresh token and returns a new access token."
+  },
+  {
+    "id": "TC020",
+    "title": "logout_should_clear_tokens",
+    "description": "Verify that the /api/auth/logout POST endpoint successfully clears authentication tokens and cookies."
+  },
+  {
+    "id": "TC021",
+    "title": "get_vendor_submission_should_return_submission_data",
+    "description": "Verify that the /api/vendor/submission GET endpoint returns the vendor's complete submission data including all form sections."
+  },
+  {
+    "id": "TC022",
+    "title": "validate_vendor_submission_should_return_validation_results",
+    "description": "Verify that the /api/vendor/validate POST endpoint performs comprehensive validation and returns detailed validation results."
+  },
+  {
+    "id": "TC023",
+    "title": "export_vendor_pdf_should_return_pdf_file",
+    "description": "Verify that the /api/procurement/vendors/{vendor_id}/export GET endpoint returns a PDF file with vendor information."
+  },
+  {
+    "id": "TC024",
+    "title": "get_followup_details_should_return_followup_information",
+    "description": "Verify that the /api/followups/{followup_id} GET endpoint returns detailed information about a specific follow-up."
+  },
+  {
+    "id": "TC025",
+    "title": "approve_followup_should_send_email",
+    "description": "Verify that the /api/followups/{followup_id}/approve PUT endpoint approves a draft follow-up and sends the email."
+  },
+  {
+    "id": "TC026",
+    "title": "get_health_detailed_should_return_system_information",
+    "description": "Verify that the /api/health/detailed GET endpoint returns detailed system health information including agents, metrics, and monitoring status."
+  },
+  {
+    "id": "TC027",
+    "title": "get_metrics_llm_costs_should_return_cost_data",
+    "description": "Verify that the /api/metrics/llm-costs GET endpoint returns LLM cost metrics for the specified time range."
+  },
+  {
+    "id": "TC028",
+    "title": "update_vendor_status_should_update_vendor",
+    "description": "Verify that the /api/procurement/vendors/{vendor_id} PUT endpoint updates vendor status and information."
+  },
+  {
+    "id": "TC029",
+    "title": "delete_vendor_should_soft_delete_vendor",
+    "description": "Verify that the /api/procurement/vendors/{vendor_id} DELETE endpoint soft deletes a vendor record."
+  },
+  {
+    "id": "TC030",
+    "title": "resend_verification_email_should_send_email",
+    "description": "Verify that the /api/vendor/resend-verification POST endpoint resends the verification email with submission summary."
+  }
+]
+

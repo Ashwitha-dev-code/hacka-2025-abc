@@ -1,0 +1,45 @@
+# Test reports and artifacts
+reports/
+*.log
+*.txt
+
+# Coverage reports
+htmlcov/
+.coverage
+coverage.json
+coverage.xml
+
+# Test artifacts
+screenshots/
+videos/
+test-results/
+playwright-report/
+
+# Node modules (if any)
+node_modules/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.test
+
+# Temporary files
+*.tmp
+*.temp
+

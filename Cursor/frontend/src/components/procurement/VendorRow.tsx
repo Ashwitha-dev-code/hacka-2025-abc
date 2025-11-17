@@ -5,6 +5,12 @@ import { useQuery } from "@tanstack/react-query";
 import { Vendor, VendorDetails } from "@/types/vendor";
 import { apiClient } from "@/lib/api-client";
 import VendorDetailsPanel from "@/components/procurement/VendorDetailsPanel";
+import { TableRow, TableCell } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
+import { ChevronRight, Eye, EyeOff } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface VendorRowProps {
   vendor: Vendor;
@@ -24,95 +30,124 @@ export default function VendorRow({ vendor }: VendorRowProps) {
     setIsExpanded(!isExpanded);
   };
 
-  const getStatusConfig = (status: string) => {
-    const configs: Record<string, { color: string; label: string }> = {
-      requested: { color: "bg-gray-100 text-gray-800", label: "Requested" },
-      invitation_sent: { color: "bg-blue-100 text-blue-800", label: "Invitation Sent" },
-      waiting_for_vendor_response: { color: "bg-yellow-100 text-yellow-800", label: "Waiting Response" },
-      waiting_for_missing_data: { color: "bg-orange-100 text-orange-800", label: "Missing Data" },
-      waiting_for_validation: { color: "bg-purple-100 text-purple-800", label: "Pending Review" },
-      onboarding_complete: { color: "bg-cyan-100 text-cyan-800", label: "Onboarding Complete" },
-      validated: { color: "bg-green-100 text-green-800", label: "Validated" },
-      denied: { color: "bg-red-100 text-red-800", label: "Denied" },
-      deleted: { color: "bg-gray-100 text-gray-500", label: "Deleted" },
+  const getStatusVariant = (status: string): "default" | "secondary" | "destructive" | "outline" => {
+    const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+      requested: "outline",
+      invitation_sent: "default",
+      waiting_for_vendor_response: "secondary",
+      waiting_for_missing_data: "secondary",
+      waiting_for_validation: "secondary",
+      onboarding_complete: "default",
+      validated: "default",
+      denied: "destructive",
+      deleted: "outline",
     };
-    return configs[status] || configs.requested;
+    return variants[status] || "outline";
   };
 
-  const statusConfig = getStatusConfig(vendor.status);
+  const getStatusLabel = (status: string): string => {
+    const labels: Record<string, string> = {
+      requested: "Requested",
+      invitation_sent: "Invitation Sent",
+      waiting_for_vendor_response: "Waiting Response",
+      waiting_for_missing_data: "Missing Data",
+      waiting_for_validation: "Pending Review",
+      onboarding_complete: "Onboarding Complete",
+      validated: "Validated",
+      denied: "Denied",
+      deleted: "Deleted",
+    };
+    return labels[status] || "Unknown";
+  };
+
+  const getStatusColor = (status: string): string => {
+    const colors: Record<string, string> = {
+      requested: "bg-gray-100 text-gray-800 border-gray-300",
+      invitation_sent: "bg-blue-100 text-blue-800 border-blue-300",
+      waiting_for_vendor_response: "bg-yellow-100 text-yellow-800 border-yellow-300",
+      waiting_for_missing_data: "bg-orange-100 text-orange-800 border-orange-300",
+      waiting_for_validation: "bg-purple-100 text-purple-800 border-purple-300",
+      onboarding_complete: "bg-cyan-100 text-cyan-800 border-cyan-300",
+      validated: "bg-green-100 text-green-800 border-green-300",
+      denied: "bg-red-100 text-red-800 border-red-300",
+      deleted: "bg-gray-100 text-gray-500 border-gray-300",
+    };
+    return colors[status] || colors.requested;
+  };
 
   return (
     <>
-      <tr
-        className="hover:bg-gray-50 cursor-pointer transition-colors"
+      <TableRow
+        className="hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-indigo-50/50 cursor-pointer transition-all group"
         onClick={handleRowClick}
       >
-        <td className="px-6 py-4 whitespace-nowrap">
-          <div className="flex items-center">
-            <svg
-              className={`w-5 h-5 mr-2 transition-transform ${
-                isExpanded ? "rotate-90" : ""
-              }`}
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path d="M9 5l7 7-7 7"></path>
-            </svg>
-            <div className="text-sm font-medium text-gray-900">
+        <TableCell className="font-medium">
+          <div className="flex items-center gap-2">
+            <ChevronRight
+              className={cn(
+                "h-4 w-4 text-gray-400 transition-transform duration-200",
+                isExpanded && "rotate-90"
+              )}
+            />
+            <span className="text-sm font-semibold text-gray-900 group-hover:text-brand-600 transition-colors">
               {vendor.vendor_name}
-            </div>
+            </span>
           </div>
-        </td>
-        <td className="px-6 py-4 whitespace-nowrap">
-          <div className="text-sm text-gray-500">{vendor.vendor_email}</div>
-        </td>
-        <td className="px-6 py-4 whitespace-nowrap">
-          <span
-            className={`px-3 py-1 text-xs font-semibold rounded-full ${statusConfig.color}`}
+        </TableCell>
+        <TableCell>
+          <div className="text-sm text-gray-600">{vendor.vendor_email}</div>
+        </TableCell>
+        <TableCell>
+          <Badge
+            variant={getStatusVariant(vendor.status)}
+            className={cn("border", getStatusColor(vendor.status))}
           >
-            {statusConfig.label}
-          </span>
-        </td>
-        <td className="px-6 py-4 whitespace-nowrap">
-          <div className="flex items-center">
-            <div className="w-full bg-gray-200 rounded-full h-2 mr-2" style={{ width: "100px" }}>
-              <div
-                className="bg-blue-600 h-2 rounded-full transition-all"
-                style={{ width: `${vendor.progress_percentage}%` }}
-              />
-            </div>
-            <span className="text-sm text-gray-600 ml-2">
+            {getStatusLabel(vendor.status)}
+          </Badge>
+        </TableCell>
+        <TableCell>
+          <div className="flex items-center gap-3 min-w-[120px]">
+            <Progress value={vendor.progress_percentage} className="flex-1 h-2" />
+            <span className="text-sm font-medium text-gray-700 min-w-[40px]">
               {vendor.progress_percentage}%
             </span>
           </div>
-        </td>
-        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+        </TableCell>
+        <TableCell className="text-sm text-gray-600">
           {new Date(vendor.created_at).toLocaleDateString()}
-        </td>
-        <td className="px-6 py-4 whitespace-nowrap text-sm">
-          <button
+        </TableCell>
+        <TableCell>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={(e) => {
               e.stopPropagation();
               setIsExpanded(!isExpanded);
             }}
-            className="text-blue-600 hover:text-blue-900 font-medium"
+            className="text-brand-600 hover:text-brand-700 hover:bg-brand-50"
           >
-            {isExpanded ? "Hide Details ↑" : "View Details →"}
-          </button>
-        </td>
-      </tr>
+            {isExpanded ? (
+              <>
+                <EyeOff className="h-4 w-4 mr-1" />
+                Hide
+              </>
+            ) : (
+              <>
+                <Eye className="h-4 w-4 mr-1" />
+                View
+              </>
+            )}
+          </Button>
+        </TableCell>
+      </TableRow>
 
       {isExpanded && (
-        <tr>
-          <td colSpan={6} className="px-0 py-0 bg-gray-50">
+        <TableRow>
+          <TableCell colSpan={6} className="p-0 bg-gradient-to-br from-gray-50 to-blue-50/30">
             {detailsLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-                <span className="ml-3 text-gray-600">Loading vendor details...</span>
+              <div className="flex items-center justify-center py-12 gap-3">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-600"></div>
+                <span className="text-gray-600 font-medium">Loading vendor details...</span>
               </div>
             ) : details ? (
               <VendorDetailsPanel details={details} />
@@ -121,8 +156,8 @@ export default function VendorRow({ vendor }: VendorRowProps) {
                 Failed to load vendor details
               </div>
             )}
-          </td>
-        </tr>
+          </TableCell>
+        </TableRow>
       )}
     </>
   );

@@ -144,6 +144,64 @@ class EmailService:
         
         return await self._send_email(email, subject, html_body)
     
+    async def send_vendor_thank_you_email(
+        self,
+        vendor_email: str,
+        vendor_name: str,
+        onboarding_link: str
+    ) -> Dict[str, Any]:
+        """
+        Send thank you email to vendor after OTP verification with invitation link
+        
+        Args:
+            vendor_email: Vendor's email address
+            vendor_name: Vendor company name
+            onboarding_link: Secure onboarding URL with token
+            
+        Returns:
+            Email send result with message ID
+        """
+        subject = f"Thank You - Vendor Onboarding Invitation - {vendor_name}"
+        
+        html_body = f"""
+        <html>
+            <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+                <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
+                    <h2 style="color: #28a745;">Thank You for Verifying Your Email!</h2>
+                    
+                    <p>Dear <strong>{vendor_name}</strong>,</p>
+                    
+                    <p>Thank you for verifying your email address. You can now proceed with the vendor onboarding process.</p>
+                    
+                    <p>Please click the button below to begin filling out your business details:</p>
+                    
+                    <div style="text-align: center; margin: 30px 0;">
+                        <a href="{onboarding_link}" 
+                           style="background-color: #28a745; color: white; padding: 12px 30px; 
+                                  text-decoration: none; border-radius: 5px; display: inline-block;">
+                            Start Onboarding
+                        </a>
+                    </div>
+                    
+                    <p><strong>Important:</strong></p>
+                    <ul>
+                        <li>This link is valid for 48 hours</li>
+                        <li>Please have your business documents ready for upload</li>
+                        <li>You will need to complete all required forms</li>
+                    </ul>
+                    
+                    <p>If you have any questions, please contact our procurement team.</p>
+                    
+                    <p style="margin-top: 30px; font-size: 12px; color: #666;">
+                        This is an automated email. Please do not reply.
+                    </p>
+                </div>
+            </body>
+        </html>
+        """
+        
+        return await self._send_email(vendor_email, subject, html_body)
+    
     async def send_followup_email(
         self,
         vendor_email: str,

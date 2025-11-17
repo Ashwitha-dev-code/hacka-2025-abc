@@ -48,10 +48,15 @@ async def send_otp(request: OTPRequest):
     portal login to work even if a token is accidentally present in the URL.
     """
     try:
-        # Verify onboarding token if provided
+        from app.core.config import is_admin_email
+        
+        # Check admin whitelist FIRST - admins never use vendor tokens
+        is_admin = is_admin_email(request.email)
+        
+        # Verify onboarding token if provided (only for non-admin users)
         vendor_id = None
         
-        if request.onboarding_token:
+        if request.onboarding_token and not is_admin:
             try:
                 intake_agent = get_vendor_intake_agent()
                 token_result = await intake_agent.verify_onboarding_token(request.onboarding_token)
@@ -78,6 +83,10 @@ async def send_otp(request: OTPRequest):
                     f"Failed to verify onboarding token for {request.email}: {str(token_error)}. "
                     f"Continuing without vendor_id for procurement login."
                 )
+        elif request.onboarding_token and is_admin:
+            # Admin user with token - ignore token, they should use dashboard
+            logger.info(f"Admin user {request.email} attempted to use vendor token - ignoring token")
+            vendor_id = None
         
         # Generate and send OTP (works for both vendor onboarding and procurement login)
         auth_agent = get_authentication_agent()
@@ -115,9 +124,14 @@ async def verify_otp(request: OTPVerifyRequest, response: Response):
     4. Set secure HttpOnly cookies
     """
     try:
-        # Verify onboarding token if provided
+        from app.core.config import is_admin_email
+        
+        # Check admin whitelist FIRST - admins never use vendor tokens
+        is_admin = is_admin_email(request.email)
+        
+        # Verify onboarding token if provided (only for non-admin users)
         vendor_id = None
-        if request.onboarding_token:
+        if request.onboarding_token and not is_admin:
             intake_agent = get_vendor_intake_agent()
             token_result = await intake_agent.verify_onboarding_token(request.onboarding_token)
             
@@ -125,6 +139,10 @@ async def verify_otp(request: OTPVerifyRequest, response: Response):
                 raise TokenExpiredError()
             
             vendor_id = token_result.get("vendor_id")
+        elif request.onboarding_token and is_admin:
+            # Admin user with token - ignore token, they should use dashboard
+            logger.info(f"Admin user {request.email} attempted to use vendor token - ignoring token")
+            vendor_id = None
         
         # Verify OTP and generate tokens
         auth_agent = get_authentication_agent()
@@ -156,6 +174,37 @@ async def verify_otp(request: OTPVerifyRequest, response: Response):
             samesite="lax" if not is_production else "strict",
             max_age=7 * 24 * 3600  # 7 days
         )
+        
+        # Send thank-you email with invitation link for vendors
+        if result.get("user_type") == "vendor" and result.get("vendor_id"):
+            try:
+                from app.services.email_service import get_email_service
+                from app.services.cosmos_service import get_cosmos_service
+                
+                # Get vendor info to retrieve name and onboarding token
+                cosmos = await get_cosmos_service()
+                vendor_info = await cosmos.read_item(
+                    container_name=settings.COSMOS_CONTAINER_Vendordetails,
+                    item_id=result["vendor_id"]
+                )
+                
+                vendor_name = vendor_info.get("vendor_name", "Vendor")
+                onboarding_token = vendor_info.get("onboarding_token")
+                
+                if onboarding_token:
+                    onboarding_link = f"{settings.FRONTEND_URL}/vendor/onboard/{onboarding_token}"
+                    
+                    email_service = await get_email_service()
+                    await email_service.send_vendor_thank_you_email(
+                        vendor_email=request.email,
+                        vendor_name=vendor_name,
+                        onboarding_link=onboarding_link
+                    )
+                    
+                    logger.info(f"Thank-you email sent to vendor {request.email} with onboarding link")
+            except Exception as email_error:
+                # Log error but don't fail authentication
+                logger.error(f"Failed to send vendor thank-you email: {str(email_error)}")
         
         return OTPVerifyResponse(**result)
         
@@ -275,9 +324,14 @@ async def login_with_password(request: PasswordLoginRequest, response: Response)
     4. Set secure HttpOnly cookies
     """
     try:
-        # Verify onboarding token if provided
+        from app.core.config import is_admin_email
+        
+        # Check admin whitelist FIRST - admins never use vendor tokens
+        is_admin = is_admin_email(request.email)
+        
+        # Verify onboarding token if provided (only for non-admin users)
         vendor_id = None
-        if request.onboarding_token:
+        if request.onboarding_token and not is_admin:
             intake_agent = get_vendor_intake_agent()
             token_result = await intake_agent.verify_onboarding_token(request.onboarding_token)
             
@@ -289,6 +343,10 @@ async def login_with_password(request: PasswordLoginRequest, response: Response)
             # Ensure email matches vendor email
             if token_result.get("vendor_email") != request.email:
                 raise AuthenticationError("Email does not match onboarding invitation")
+        elif request.onboarding_token and is_admin:
+            # Admin user with token - ignore token, they should use dashboard
+            logger.info(f"Admin user {request.email} attempted to use vendor token - ignoring token")
+            vendor_id = None
         
         # Verify password and generate tokens
         auth_agent = get_authentication_agent()
