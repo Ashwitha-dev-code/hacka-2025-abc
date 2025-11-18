@@ -19,7 +19,7 @@ interface ArchitectureDialogProps {
 export function ArchitectureDialog({ open, onOpenChange }: ArchitectureDialogProps) {
   const apiDocsUrl = process.env.NEXT_PUBLIC_API_BASE_URL 
     ? `${process.env.NEXT_PUBLIC_API_BASE_URL}/docs#/`
-    : "http://localhost:8001/docs#/";
+    : `${process.env.NEXT_PUBLIC_API_BASE_URL}/docs#/`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

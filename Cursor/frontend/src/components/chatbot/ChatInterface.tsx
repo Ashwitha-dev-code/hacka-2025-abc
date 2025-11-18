@@ -52,7 +52,7 @@ export function ChatInterface({ userId, sessionId, context }: ChatInterfaceProps
     setStreamingContent("");
 
     try {
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8001"}/api/chatbot/chat/stream`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/chatbot/chat/stream`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

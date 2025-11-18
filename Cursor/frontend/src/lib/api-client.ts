@@ -8,8 +8,7 @@ import axios, { AxiosInstance, AxiosError } from "axios";
 // Backend API Base URL
 // Set NEXT_PUBLIC_API_BASE_URL in .env.local to override
 // Default port is 8001 (backend runs on port 8001)
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8001";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 class APIClient {
   private client: AxiosInstance;

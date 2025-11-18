@@ -29,7 +29,7 @@
     "procurement": {
       "create_vendor_request_success": {
         "vendor_id": "vendor-123",
-        "onboarding_link": "http://localhost:3000/vendor/onboard/token-123",
+        "onboarding_link": "https://techtribe-ehack.vercel.app/vendor/onboard/token-123",
         "onboarding_link_sent": true,
         "status": "invitation_sent"
       },

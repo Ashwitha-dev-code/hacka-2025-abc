@@ -149,8 +149,8 @@ export default function RequestVendorPage() {
         // Handle network errors (no response from server)
         if (!err.response) {
           if (err.code === "ECONNREFUSED" || err.message?.includes("Network Error") || err.message?.includes("ERR_NETWORK")) {
-            displayError = `Cannot connect to backend server at http://localhost:8001. Please ensure:\n\n` +
-              `1. Backend server is running (check terminal)\n` +
+            displayError = `Cannot connect to backend server. Please ensure:\n\n` +
+              `1. Backend server is running and accessible\n` +
               `2. Backend is running on port 8001\n` +
               `3. No firewall is blocking the connection\n\n` +
               `Error: ${err.message || err.code || "Connection refused"}`;

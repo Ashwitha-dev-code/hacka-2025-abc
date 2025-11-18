@@ -15,32 +15,32 @@
     },
     "backend": {
       "framework": "pytest",
-      "baseURL": "http://localhost:8001",
+      "baseURL": "${NEXT_PUBLIC_API_BASE_URL}",
       "timeout": 30,
       "coverage": true,
       "coverageThreshold": 90
     },
     "integration": {
       "framework": "pytest",
-      "baseURL": "http://localhost:8001",
-      "frontendURL": "http://localhost:3000",
+      "baseURL": "${NEXT_PUBLIC_API_BASE_URL}",
+      "frontendURL": "${FRONTEND_URL}",
       "timeout": 60
     },
     "security": {
       "framework": "pytest",
-      "baseURL": "http://localhost:8001",
+      "baseURL": "${NEXT_PUBLIC_API_BASE_URL}",
       "timeout": 30
     },
     "ai": {
       "framework": "pytest",
-      "baseURL": "http://localhost:8001",
+      "baseURL": "${NEXT_PUBLIC_API_BASE_URL}",
       "timeout": 60
     }
   },
   "environments": {
     "local": {
-      "backend": "http://localhost:8001",
-      "frontend": "http://localhost:3000",
+      "backend": "${NEXT_PUBLIC_API_BASE_URL}",
+      "frontend": "${FRONTEND_URL}",
       "cosmos": "local-cosmos",
       "blob": "local-blob"
     },
