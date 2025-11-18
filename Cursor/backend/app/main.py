@@ -34,16 +34,16 @@ async def lifespan(app: FastAPI):
     logger.info(f"Backend URL: {settings.BACKEND_URL}")
     logger.info(f"Frontend URL: {settings.FRONTEND_URL}")
     
-    # Initialize AGNO runtime
+    # Initialize AGNO runtime with better error handling
     try:
         from app.agents import initialize_agno_runtime
         await initialize_agno_runtime()
         logger.info("AGNO AgentOS initialized successfully")
     except Exception as e:
-        logger.error(f"CRITICAL: Failed to initialize AGNO runtime: {str(e)}", exc_info=True)
-        logger.error("The application will start, but vendor creation will fail until AGNO is initialized.")
-        logger.error("Please check your configuration and restart the server.")
-        # Don't raise - allow app to start so health checks can report the issue
+        logger.error(f"AGNO AgentOS initialization failed: {str(e)}")
+        logger.warning("Application starting without AGNO AgentOS - some features may be limited")
+        logger.warning("Check Azure service configurations and environment variables")
+        # Continue startup even if AGNO fails - don't block the entire application
     
     yield
     
@@ -72,9 +72,10 @@ if settings.ENVIRONMENT == "development":
         "http://127.0.0.1:3001",
     ]
 else:
-    # Production: only allow specific frontend URL
+    # Production: only allow specific frontend URL and any subdomains
     frontend_origins = [
         settings.FRONTEND_URL.rstrip("/"),
+        "https://techtribe-ehack.vercel.app",  # Explicit allow for your frontend
     ]
 
 app.add_middleware(
@@ -84,6 +85,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
     allow_headers=["*"],
     expose_headers=["*"],
+    allow_origin_regex=r"https://.*\.vercel\.app"  # Allow all Vercel subdomains
 )
 
 
