@@ -1,0 +1,52 @@
+[
+  {
+    "id": "TC001",
+    "title": "health_check_endpoint_should_return_service_status_version_and_name",
+    "description": "Verify that the /api/health GET endpoint returns a 200 status with a JSON object containing the service status, service name, and version."
+  },
+  {
+    "id": "TC002",
+    "title": "readiness_probe_should_return_database_status_and_vendor_count",
+    "description": "Verify that the /api/health/ready GET endpoint returns a 200 status with a JSON object containing the readiness status, database status, and the count of vendors."
+  },
+  {
+    "id": "TC003",
+    "title": "send_otp_should_generate_and_send_otp_with_rate_limiting",
+    "description": "Test the /api/auth/send-otp POST endpoint to ensure it generates and sends a 6-digit OTP to the specified email, respects the rate limit of 5 requests per hour per email, and returns appropriate success or rate limit exceeded responses."
+  },
+  {
+    "id": "TC004",
+    "title": "verify_otp_should_authenticate_and_return_jwt_tokens",
+    "description": "Test the /api/auth/verify-otp POST endpoint to verify that it correctly validates the OTP for the given email and returns success status along with access and refresh JWT tokens, vendor ID, and vendor email."
+  },
+  {
+    "id": "TC005",
+    "title": "set_password_should_store_password_successfully",
+    "description": "Verify that the /api/auth/set-password POST endpoint accepts a password and stores it successfully, returning a 200 status."
+  },
+  {
+    "id": "TC006",
+    "title": "login_should_authenticate_user_with_password",
+    "description": "Test the /api/auth/login POST endpoint to ensure it authenticates a user with email and password and returns a 200 status on successful login."
+  },
+  {
+    "id": "TC007",
+    "title": "create_vendor_request_should_return_vendor_id_status_and_token",
+    "description": "Verify that the /api/procurement/vendor-request POST endpoint allows the procurement team to create a new vendor onboarding request, triggers an invitation email, and returns the vendor ID, status, and onboarding token."
+  },
+  {
+    "id": "TC008",
+    "title": "get_vendors_should_return_filtered_and_paginated_list",
+    "description": "Test the /api/procurement/vendors GET endpoint to ensure it returns a list of vendors filtered by status and search query, with pagination support including page and limit parameters."
+  },
+  {
+    "id": "TC009",
+    "title": "submit_business_details_should_accept_valid_data_and_pdf_upload",
+    "description": "Verify that the /api/vendor/business POST endpoint accepts valid business details along with a PDF document upload, performs validation, and returns a success response."
+  },
+  {
+    "id": "TC010",
+    "title": "submit_contact_details_should_accept_valid_data_and_pdf_upload",
+    "description": "Verify that the /api/vendor/contact POST endpoint accepts valid contact details along with a PDF document upload, performs validation, and returns a success response."
+  }
+]

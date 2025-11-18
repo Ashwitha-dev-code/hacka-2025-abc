@@ -1,0 +1,156 @@
+{
+  "tech_stack": [
+    "TypeScript",
+    "React",
+    "Next.js 14",
+    "Tailwind CSS",
+    "Python",
+    "FastAPI",
+    "Azure Cosmos DB",
+    "Azure Blob Storage",
+    "Azure Document Intelligence",
+    "OpenAI",
+    "AGNO AgentOS",
+    "Playwright",
+    "Pytest"
+  ],
+  "features": [
+    {
+      "name": "Landing Page",
+      "description": "Hero section with animated gradients, metrics display, and CTA buttons with dropdown menu",
+      "files": [
+        "Cursor/frontend/src/app/page.tsx",
+        "Cursor/frontend/src/components/landing/WorkflowDiagram.tsx",
+        "Cursor/frontend/src/components/landing/AgentArchitecture.tsx",
+        "Cursor/frontend/src/components/landing/Differentiators.tsx",
+        "Cursor/frontend/src/components/landing/ArchitectureOverview.tsx",
+        "Cursor/frontend/src/components/landing/TechStack.tsx"
+      ]
+    },
+    {
+      "name": "Procurement Dashboard",
+      "description": "Dashboard for procurement team to view vendors, metrics, filters, search, and pagination",
+      "files": [
+        "Cursor/frontend/src/app/procurement/dashboard/page.tsx",
+        "Cursor/frontend/src/components/procurement/VendorRow.tsx",
+        "Cursor/frontend/src/components/procurement/VendorDetailsPanel.tsx",
+        "Cursor/frontend/src/components/procurement/FormSectionAccordion.tsx",
+        "Cursor/frontend/src/components/procurement/ValidationSummary.tsx",
+        "Cursor/frontend/src/components/procurement/PaginationControls.tsx",
+        "Cursor/frontend/src/components/procurement/ActivityTimeline.tsx"
+      ]
+    },
+    {
+      "name": "Vendor Request Form",
+      "description": "Form for procurement team to create vendor onboarding requests with validation",
+      "files": [
+        "Cursor/frontend/src/app/procurement/request-vendor/page.tsx"
+      ]
+    },
+    {
+      "name": "Vendor Onboarding Wizard",
+      "description": "Multi-step form wizard (4 steps: business, contact, banking, compliance) with file uploads and validation",
+      "files": [
+        "Cursor/frontend/src/app/vendor/onboard/[token]/page.tsx",
+        "Cursor/frontend/src/components/vendor/FormCard.tsx",
+        "Cursor/frontend/src/components/vendor/StepIndicator.tsx",
+        "Cursor/frontend/src/components/vendor/DragDropZone.tsx"
+      ]
+    },
+    {
+      "name": "Authentication Flow",
+      "description": "OTP-based authentication with password setup, login page with token support",
+      "files": [
+        "Cursor/frontend/src/app/auth/login/page.tsx"
+      ]
+    },
+    {
+      "name": "Chatbot Interface",
+      "description": "AI chatbot for querying vendor status and system insights",
+      "files": [
+        "Cursor/frontend/src/app/chatbot/page.tsx",
+        "Cursor/frontend/src/components/chatbot/ChatInterface.tsx"
+      ]
+    },
+    {
+      "name": "API Client",
+      "description": "Type-safe HTTP client for backend API with interceptors and error handling",
+      "files": [
+        "Cursor/frontend/src/lib/api-client.ts"
+      ]
+    },
+    {
+      "name": "UI Components",
+      "description": "Reusable UI components built with Radix UI and Tailwind CSS",
+      "files": [
+        "Cursor/frontend/src/components/ui/button.tsx",
+        "Cursor/frontend/src/components/ui/card.tsx",
+        "Cursor/frontend/src/components/ui/input.tsx",
+        "Cursor/frontend/src/components/ui/select.tsx",
+        "Cursor/frontend/src/components/ui/alert.tsx",
+        "Cursor/frontend/src/components/ui/toast.tsx",
+        "Cursor/frontend/src/components/ui/dialog.tsx",
+        "Cursor/frontend/src/components/ui/dropdown-menu.tsx",
+        "Cursor/frontend/src/components/ui/form.tsx",
+        "Cursor/frontend/src/components/ui/table.tsx",
+        "Cursor/frontend/src/components/ui/tabs.tsx"
+      ]
+    },
+    {
+      "name": "Backend API Endpoints",
+      "description": "FastAPI routers for authentication, procurement, vendor onboarding, and follow-ups",
+      "files": [
+        "Cursor/backend/app/routers/auth.py",
+        "Cursor/backend/app/routers/procurement.py",
+        "Cursor/backend/app/routers/vendor.py",
+        "Cursor/backend/app/routers/followups.py",
+        "Cursor/backend/app/routers/chatbot.py",
+        "Cursor/backend/app/routers/health.py",
+        "Cursor/backend/app/routers/metrics.py"
+      ]
+    },
+    {
+      "name": "AI Agents",
+      "description": "Multi-agent system using AGNO AgentOS for orchestration, validation, communication, document intelligence, and insights",
+      "files": [
+        "Cursor/backend/app/agents/orchestrator.py",
+        "Cursor/backend/app/agents/validation.py",
+        "Cursor/backend/app/agents/communication.py",
+        "Cursor/backend/app/agents/document_intel.py",
+        "Cursor/backend/app/agents/insights.py",
+        "Cursor/backend/app/agents/vendor_intake.py",
+        "Cursor/backend/app/agents/authentication.py",
+        "Cursor/backend/app/agents/chatbot_agent.py",
+        "Cursor/backend/app/agents/comprehensive_validation.py"
+      ]
+    },
+    {
+      "name": "Services",
+      "description": "Service layer for Azure Cosmos DB, Blob Storage, Document Intelligence, Email, OpenAI, and PDF generation",
+      "files": [
+        "Cursor/backend/app/services/cosmos_service.py",
+        "Cursor/backend/app/services/blob_service.py",
+        "Cursor/backend/app/services/document_intelligence_service.py",
+        "Cursor/backend/app/services/email_service.py",
+        "Cursor/backend/app/services/openai_service.py",
+        "Cursor/backend/app/services/pdf_service.py"
+      ]
+    },
+    {
+      "name": "Data Models",
+      "description": "Pydantic models for request/response validation",
+      "files": [
+        "Cursor/backend/app/models/vendor_request.py",
+        "Cursor/backend/app/models/vendor.py",
+        "Cursor/backend/app/models/vendor_submission.py",
+        "Cursor/backend/app/models/business_details.py",
+        "Cursor/backend/app/models/contact_details.py",
+        "Cursor/backend/app/models/banking_details.py",
+        "Cursor/backend/app/models/compliance.py",
+        "Cursor/backend/app/models/otp.py",
+        "Cursor/backend/app/models/password.py",
+        "Cursor/backend/app/models/followup.py"
+      ]
+    }
+  ]
+}

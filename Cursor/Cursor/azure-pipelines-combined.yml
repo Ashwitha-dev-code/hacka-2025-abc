@@ -1,0 +1,157 @@
+# Azure DevOps Pipeline - Combined (Backend + Frontend)
+# Intelligent Vendor Onboarding System - Full Stack CI/CD
+
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+  paths:
+    exclude:
+      - '*.md'
+      - 'docs/**'
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  pythonVersion: '3.11'
+  nodeVersion: '18.x'
+  azureSubscription: 'Azure-Service-Connection'
+  backendWebAppName: 'vendor-onboarding-api'
+  frontendStaticWebAppName: 'vendor-onboarding-frontend'
+  resourceGroupName: 'vendor-onboarding-rg'
+
+stages:
+  # Stage 1: Build Backend
+  - stage: BuildBackend
+    displayName: 'Build Backend'
+    jobs:
+      - job: BuildBackend
+        displayName: 'Build and Test Backend'
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '$(pythonVersion)'
+            displayName: 'Use Python $(pythonVersion)'
+
+          - script: |
+              python -m pip install --upgrade pip
+              pip install -r requirements.txt
+            workingDirectory: '$(System.DefaultWorkingDirectory)/backend'
+            displayName: 'Install Python dependencies'
+
+          - script: |
+              pip install pytest pytest-cov pytest-asyncio pytest-mock
+              pytest tests/ --cov=app --cov-report=xml --cov-report=term -v
+            workingDirectory: '$(System.DefaultWorkingDirectory)/backend'
+            displayName: 'Run Backend Tests'
+            env:
+              ENVIRONMENT: test
+              JWT_SECRET_KEY: test-secret-key-for-ci
+              COSMOS_ENDPOINT: $(COSMOS_ENDPOINT)
+              COSMOS_KEY: $(COSMOS_KEY)
+
+          - task: PublishBuildArtifacts@1
+            inputs:
+              pathToPublish: '$(System.DefaultWorkingDirectory)/backend'
+              artifactName: 'backend'
+            displayName: 'Publish Backend Artifacts'
+
+  # Stage 2: Build Frontend
+  - stage: BuildFrontend
+    displayName: 'Build Frontend'
+    jobs:
+      - job: BuildFrontend
+        displayName: 'Build and Test Frontend'
+        steps:
+          - task: NodeTool@0
+            inputs:
+              versionSpec: '$(nodeVersion)'
+            displayName: 'Use Node.js $(nodeVersion)'
+
+          - script: |
+              npm ci
+            workingDirectory: '$(System.DefaultWorkingDirectory)/frontend'
+            displayName: 'Install Node dependencies'
+
+          - script: |
+              npm run lint
+            workingDirectory: '$(System.DefaultWorkingDirectory)/frontend'
+            displayName: 'Run ESLint'
+            continueOnError: true
+
+          - script: |
+              npm run build
+            workingDirectory: '$(System.DefaultWorkingDirectory)/frontend'
+            displayName: 'Build Next.js Application'
+            env:
+              NEXT_PUBLIC_API_BASE_URL: $(NEXT_PUBLIC_API_BASE_URL)
+              NODE_ENV: production
+
+          - task: PublishBuildArtifacts@1
+            inputs:
+              pathToPublish: '$(System.DefaultWorkingDirectory)/frontend/.next'
+              artifactName: 'frontend'
+            displayName: 'Publish Frontend Artifacts'
+
+  # Stage 3: Deploy Backend
+  - stage: DeployBackend
+    displayName: 'Deploy Backend'
+    dependsOn: BuildBackend
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: DeployBackend
+        displayName: 'Deploy Backend to Production'
+        environment: 'production'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: DownloadBuildArtifacts@0
+                  inputs:
+                    buildType: 'current'
+                    downloadType: 'single'
+                    artifactName: 'backend'
+                    downloadPath: '$(System.ArtifactsDirectory)'
+
+                - task: AzureWebApp@1
+                  inputs:
+                    azureSubscription: '$(azureSubscription)'
+                    appType: 'webAppLinux'
+                    appName: '$(backendWebAppName)'
+                    package: '$(System.ArtifactsDirectory)/backend'
+                    runtimeStack: 'PYTHON|3.11'
+                    startUpCommand: 'uvicorn app.main:app --host 0.0.0.0 --port 8000'
+                  displayName: 'Deploy Backend to Azure Web App'
+
+  # Stage 4: Deploy Frontend
+  - stage: DeployFrontend
+    displayName: 'Deploy Frontend'
+    dependsOn: 
+      - BuildFrontend
+      - DeployBackend
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: DeployFrontend
+        displayName: 'Deploy Frontend to Production'
+        environment: 'production'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: DownloadBuildArtifacts@0
+                  inputs:
+                    buildType: 'current'
+                    downloadType: 'single'
+                    artifactName: 'frontend'
+                    downloadPath: '$(System.ArtifactsDirectory)'
+
+                - task: AzureStaticWebApp@0
+                  inputs:
+                    app_location: '/'
+                    api_location: ''
+                    output_location: '.next'
+                    azure_static_web_apps_api_token: '$(AZURE_STATIC_WEB_APP_DEPLOYMENT_TOKEN)'
+                  displayName: 'Deploy Frontend to Azure Static Web Apps'
+

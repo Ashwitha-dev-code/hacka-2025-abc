@@ -72,11 +72,6 @@ if settings.ENVIRONMENT == "development":
         "http://127.0.0.1:3001",
     ]
 else:
-    # Production: only allow specific frontend URL
-    frontend_origins = [
-        settings.FRONTEND_URL.rstrip("/"),
-    ]
-else:
     # Production: only allow specific frontend URL and any subdomains
     frontend_origins = [
         settings.FRONTEND_URL.rstrip("/"),

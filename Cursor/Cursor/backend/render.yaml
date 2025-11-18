@@ -1,0 +1,58 @@
+services:
+  - type: web
+    name: techtribe-ehack-backend
+    runtime: docker
+    env: production
+    region: oregon
+    plan: free
+    healthCheckPath: /api/health
+    healthCheckInterval: 30
+    healthCheckTimeout: 10
+    healthCheckRetries: 3
+    healthCheckGracePeriod: 300
+    buildCommand: echo "Building backend..."
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PORT
+        value: 10000
+      - key: ENVIRONMENT
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: FRONTEND_URL
+        value: https://techtribe-ehack.vercel.app
+      - key: BACKEND_URL
+        value: https://ehack.onrender.com
+      - key: BACKEND_URL
+        fromDatabase:
+          name: techtribe-ehack-backend
+          property: host
+      - key: COSMOS_ENDPOINT
+        required: true
+      - key: COSMOS_KEY
+        required: true
+        secret: true
+      - key: AZURE_OPENAI_ENDPOINT
+        required: true
+      - key: AZURE_OPENAI_KEY
+        required: true
+        secret: true
+      - key: AZURE_DOC_INTEL_ENDPOINT
+        required: true
+      - key: AZURE_DOC_INTEL_KEY
+        required: true
+        secret: true
+      - key: AZURE_STORAGE_CONNECTION_STRING
+        required: true
+        secret: true
+      - key: SMTP_USERNAME
+        required: true
+      - key: SMTP_PASSWORD
+        required: true
+        secret: true
+      - key: SMTP_FROM_EMAIL
+        required: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: ADMIN_EMAILS
+        value: "rgunde@evoketechnologies.com,gunderichardson@gmail.com,speram@evoketechnologies.com,apochampally@evoketechnologies.com,nthatimalla@evoketechnologies.com,syejjala@evoketechnologies.com"

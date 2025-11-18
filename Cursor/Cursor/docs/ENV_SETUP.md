@@ -1,0 +1,50 @@
+# Azure Cosmos DB
+COSMOS_ENDPOINT=https://techtribe-cosmosdb.documents.azure.com:443/
+COSMOS_KEY=<YOUR_COSMOS_KEY_HERE>
+COSMOS_DATABASE=procurement
+COSMOS_CONTAINER_BankingDetails=BankingDetails
+COSMOS_CONTAINER_Businessdetails=Businessdetails
+COSMOS_CONTAINER_ComplianceCertifications=ComplianceCertifications
+COSMOS_CONTAINER_ContactDetails=ContactDetails
+COSMOS_CONTAINER_Vendordetails=Vendordetails
+# Azure OpenAI
+AZURE_OPENAI_ENDPOINT=https://hackathon2025openaiendpoint.openai.azure.com/openai/v1/chat/completions
+AZURE_OPENAI_KEY=<YOUR_OPENAI_KEY_HERE>
+AZURE_OPENAI_DEPLOYMENT_GPT4=gpt-4o-mini
+AZURE_OPENAI_API_VERSION=2024-08-01-preview
+# Azure Document Intelligence
+AZURE_DOC_INTEL_ENDPOINT=https://hackathon2025documentintelligence.cognitiveservices.azure.com/
+AZURE_DOC_INTEL_KEY=<YOUR_DOC_INTEL_KEY_HERE>
+# Azure Blob Storage
+AZURE_STORAGE_CONNECTION_STRING=<YOUR_STORAGE_CONNECTION_STRING_HERE>
+AZURE_STORAGE_CONTAINER_DOCUMENTS=documentloading
+AZURE_STORAGE_CONTAINER_VENDORS=vendor-reports
+# SMTP Email Configuration (SMTP2GO)
+SMTP_SERVER=mail.smtp2go.com
+SMTP_PORT=2525
+SMTP_USERNAME=Hackathon 4.0
+SMTP_PASSWORD=cOPHv3N2WZP4FAmE
+SMTP_FROM_EMAIL=noreply@yourdomain.com
+SMTP_USE_TLS=True
+# Application Security
+JWT_ALGORITHM=HS256
+JWT_ACCESS_TOKEN_EXPIRE_MINUTES=480
+OTP_EXPIRY_MINUTES=10
+OTP_LENGTH=6
+# AGNO AgentOS
+AGNO_RUNTIME_MODE=production
+AGNO_LOG_LEVEL=INFO
+AGNO_AGENT_TIMEOUT_SECONDS=120
+# Rate Limiting
+OTP_RATE_LIMIT_PER_EMAIL=5
+OTP_RATE_LIMIT_WINDOW_HOURS=1
+# LLM Guardrails
+LLM_MAX_TOKENS=4000
+LLM_TEMPERATURE=0.3
+LLM_AUTO_SEND_CONFIDENCE_THRESHOLD=0.85
+LLM_MONTHLY_TOKEN_LIMIT=1000000
+# Application Settings
+FRONTEND_URL=http://localhost:3000
+BACKEND_URL=http://localhost:8000
+ENVIRONMENT=development
+LOG_LEVEL=DEBUG

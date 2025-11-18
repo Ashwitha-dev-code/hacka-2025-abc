@@ -1,0 +1,274 @@
+# Azure DevOps Pipeline - Backend (FastAPI)
+# Intelligent Vendor Onboarding System - Backend CI/CD
+
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+  paths:
+    include:
+      - backend/**
+      - azure-pipelines-backend.yml
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  pythonVersion: '3.11'
+  workingDirectory: '$(System.DefaultWorkingDirectory)/backend'
+  azureSubscription: 'Azure-Service-Connection'
+  webAppName: 'vendor-onboarding-api'
+  resourceGroupName: 'vendor-onboarding-rg'
+
+stages:
+  # Stage 1: Build and Test
+  - stage: Build
+    displayName: 'Build and Test Backend'
+    jobs:
+      - job: BuildAndTest
+        displayName: 'Build, Lint, and Test'
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '$(pythonVersion)'
+            displayName: 'Use Python $(pythonVersion)'
+
+          - script: |
+              python -m pip install --upgrade pip
+              pip install -r requirements.txt
+            workingDirectory: '$(workingDirectory)'
+            displayName: 'Install dependencies'
+
+          - script: |
+              pip install flake8 black mypy
+              echo "Running code formatting check..."
+              black --check app/ || true
+              echo "Running linting..."
+              flake8 app --max-line-length=100 --exclude=__pycache__,venv --count --statistics || true
+              echo "Running type checking..."
+              mypy app --ignore-missing-imports || true
+            workingDirectory: '$(workingDirectory)'
+            displayName: 'Code Quality Checks'
+
+          - script: |
+              pip install pytest pytest-cov pytest-asyncio pytest-mock
+              pytest tests/ --cov=app --cov-report=xml --cov-report=html --cov-report=term -v
+            workingDirectory: '$(workingDirectory)'
+            displayName: 'Run Tests'
+            env:
+              ENVIRONMENT: test
+              JWT_SECRET_KEY: test-secret-key-for-ci
+              COSMOS_ENDPOINT: $(COSMOS_ENDPOINT)
+              COSMOS_KEY: $(COSMOS_KEY)
+              COSMOS_DATABASE: procurement
+              AZURE_OPENAI_ENDPOINT: $(AZURE_OPENAI_ENDPOINT)
+              AZURE_OPENAI_KEY: $(AZURE_OPENAI_KEY)
+              AZURE_DOC_INTEL_ENDPOINT: $(AZURE_DOC_INTEL_ENDPOINT)
+              AZURE_DOC_INTEL_KEY: $(AZURE_DOC_INTEL_KEY)
+              AZURE_STORAGE_CONNECTION_STRING: $(AZURE_STORAGE_CONNECTION_STRING)
+              SMTP_SERVER: mail.smtp2go.com
+              SMTP_PORT: 2525
+              SMTP_USERNAME: $(SMTP_USERNAME)
+              SMTP_PASSWORD: $(SMTP_PASSWORD)
+              SMTP_FROM_EMAIL: $(SMTP_FROM_EMAIL)
+
+          - task: PublishCodeCoverageResults@1
+            inputs:
+              codeCoverageTool: 'Cobertura'
+              summaryFileLocation: '$(workingDirectory)/coverage.xml'
+            displayName: 'Publish Coverage Results'
+            condition: succeededOrFailed()
+
+          - task: PublishTestResults@2
+            inputs:
+              testResultsFormat: 'JUnit'
+              testResultsFiles: '**/test-results.xml'
+            displayName: 'Publish Test Results'
+            condition: succeededOrFailed()
+
+          - task: PublishBuildArtifacts@1
+            inputs:
+              pathToPublish: '$(workingDirectory)'
+              artifactName: 'backend'
+              publishLocation: 'Container'
+            displayName: 'Publish Backend Artifacts'
+
+  # Stage 2: Deploy to Staging (develop branch)
+  - stage: DeployStaging
+    displayName: 'Deploy to Staging'
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/develop'))
+    jobs:
+      - deployment: DeployStagingBackend
+        displayName: 'Deploy Backend to Staging'
+        environment: 'staging'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: DownloadBuildArtifacts@0
+                  inputs:
+                    buildType: 'current'
+                    downloadType: 'single'
+                    artifactName: 'backend'
+                    downloadPath: '$(System.ArtifactsDirectory)'
+
+                - task: AzureWebApp@1
+                  inputs:
+                    azureSubscription: '$(azureSubscription)'
+                    appType: 'webAppLinux'
+                    appName: '$(webAppName)-staging'
+                    package: '$(System.ArtifactsDirectory)/backend'
+                    runtimeStack: 'PYTHON|3.11'
+                    startUpCommand: 'uvicorn app.main:app --host 0.0.0.0 --port 8000'
+                  displayName: 'Deploy to Staging Web App'
+
+  # Stage 3: Deploy to Production (main branch)
+  - stage: DeployProduction
+    displayName: 'Deploy to Production'
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: DeployProductionBackend
+        displayName: 'Deploy Backend to Production'
+        environment: 'production'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: DownloadBuildArtifacts@0
+                  inputs:
+                    buildType: 'current'
+                    downloadType: 'single'
+                    artifactName: 'backend'
+                    downloadPath: '$(System.ArtifactsDirectory)'
+
+                - task: AzureWebApp@1
+                  inputs:
+                    azureSubscription: '$(azureSubscription)'
+                    appType: 'webAppLinux'
+                    appName: '$(webAppName)'
+                    package: '$(System.ArtifactsDirectory)/backend'
+                    runtimeStack: 'PYTHON|3.11'
+                    startUpCommand: 'uvicorn app.main:app --host 0.0.0.0 --port 8000'
+                  displayName: 'Deploy to Production Web App'
+
+                - task: AzureAppServiceSettings@1
+                  inputs:
+                    azureSubscription: '$(azureSubscription)'
+                    appName: '$(webAppName)'
+                    resourceGroupName: '$(resourceGroupName)'
+                    appSettings: |
+                      [
+                        {
+                          "name": "ENVIRONMENT",
+                          "value": "production",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "LOG_LEVEL",
+                          "value": "INFO",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "COSMOS_ENDPOINT",
+                          "value": "$(COSMOS_ENDPOINT)",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "COSMOS_KEY",
+                          "value": "$(COSMOS_KEY)",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "COSMOS_DATABASE",
+                          "value": "procurement",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "AZURE_OPENAI_ENDPOINT",
+                          "value": "$(AZURE_OPENAI_ENDPOINT)",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "AZURE_OPENAI_KEY",
+                          "value": "$(AZURE_OPENAI_KEY)",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "AZURE_OPENAI_DEPLOYMENT_GPT4",
+                          "value": "gpt-4o-mini",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "AZURE_DOC_INTEL_ENDPOINT",
+                          "value": "$(AZURE_DOC_INTEL_ENDPOINT)",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "AZURE_DOC_INTEL_KEY",
+                          "value": "$(AZURE_DOC_INTEL_KEY)",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "AZURE_STORAGE_CONNECTION_STRING",
+                          "value": "$(AZURE_STORAGE_CONNECTION_STRING)",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "SMTP_SERVER",
+                          "value": "mail.smtp2go.com",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "SMTP_PORT",
+                          "value": "2525",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "SMTP_USERNAME",
+                          "value": "$(SMTP_USERNAME)",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "SMTP_PASSWORD",
+                          "value": "$(SMTP_PASSWORD)",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "SMTP_FROM_EMAIL",
+                          "value": "$(SMTP_FROM_EMAIL)",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "SMTP_USE_TLS",
+                          "value": "True",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "JWT_SECRET_KEY",
+                          "value": "$(JWT_SECRET_KEY)",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "FRONTEND_URL",
+                          "value": "$(FRONTEND_URL)",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "BACKEND_URL",
+                          "value": "https://$(webAppName).azurewebsites.net",
+                          "slotSetting": false
+                        }
+                      ]
+                  displayName: 'Configure App Settings'
+
+                - script: |
+                    echo "Waiting for deployment to stabilize..."
+                    sleep 30
+                    echo "Testing health endpoint..."
+                    curl -f https://$(webAppName).azurewebsites.net/api/health || exit 1
+                  displayName: 'Health Check'
+                  continueOnError: true
+

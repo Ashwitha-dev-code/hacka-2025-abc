@@ -1,0 +1,130 @@
+# Azure DevOps Pipeline
+# Intelligent Vendor Onboarding System
+# CI/CD for Backend (Azure Web App)
+
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+  paths:
+    include:
+      - backend/**
+      - azure-pipelines.yml
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  pythonVersion: '3.11'
+  workingDirectory: '$(System.DefaultWorkingDirectory)/backend'
+
+stages:
+  # Stage 1: Testing
+  - stage: Test
+    displayName: 'Test and Validate'
+    jobs:
+      - job: BackendTests
+        displayName: 'Backend Unit & Integration Tests'
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '$(pythonVersion)'
+            displayName: 'Use Python $(pythonVersion)'
+
+          - script: |
+              python -m pip install --upgrade pip
+              pip install -r requirements.txt
+              pip install pytest pytest-cov pytest-asyncio pytest-mock
+            workingDirectory: '$(workingDirectory)'
+            displayName: 'Install dependencies'
+
+          - script: |
+              # Run linting
+              pip install flake8 mypy
+              flake8 app --max-line-length=100 --exclude=__pycache__,venv
+              mypy app --ignore-missing-imports || true
+            workingDirectory: '$(workingDirectory)'
+            displayName: 'Run linting'
+
+          - script: |
+              # Run tests with coverage
+              pytest tests/ --cov=app --cov-report=xml --cov-report=html --cov-report=term
+            workingDirectory: '$(workingDirectory)'
+            displayName: 'Run tests'
+            env:
+              ENVIRONMENT: test
+              JWT_SECRET_KEY: test-secret-key
+              COSMOS_ENDPOINT: https://test.documents.azure.com:443/
+              COSMOS_KEY: test-key
+
+          - task: PublishCodeCoverageResults@1
+            inputs:
+              codeCoverageTool: 'Cobertura'
+              summaryFileLocation: '$(workingDirectory)/coverage.xml'
+            displayName: 'Publish coverage results'
+
+          - script: |
+              # Security scanning
+              pip install bandit safety
+              bandit -r app -f json -o bandit-report.json || true
+              safety check --json > safety-report.json || true
+            workingDirectory: '$(workingDirectory)'
+            displayName: 'Security scan'
+
+          - task: PublishBuildArtifacts@1
+            inputs:
+              pathToPublish: '$(workingDirectory)'
+              artifactName: 'backend'
+            displayName: 'Publish backend artifact'
+
+  # Stage 2: Deploy to Azure Web App
+  - stage: Deploy
+    displayName: 'Deploy to Azure'
+    dependsOn: Test
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: DeployBackend
+        displayName: 'Deploy Backend to Azure Web App'
+        environment: 'production'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: DownloadBuildArtifacts@0
+                  inputs:
+                    buildType: 'current'
+                    downloadType: 'single'
+                    artifactName: 'backend'
+                    downloadPath: '$(System.ArtifactsDirectory)'
+
+                - task: AzureWebApp@1
+                  inputs:
+                    azureSubscription: 'Azure-Service-Connection'  # Configure in Azure DevOps
+                    appType: 'webAppLinux'
+                    appName: 'vendor-onboarding-api'  # Your Azure Web App name
+                    package: '$(System.ArtifactsDirectory)/backend'
+                    runtimeStack: 'PYTHON|3.11'
+                    startUpCommand: 'uvicorn app.main:app --host 0.0.0.0 --port 8000'
+                  displayName: 'Deploy to Azure Web App'
+
+                - task: AzureAppServiceSettings@1
+                  inputs:
+                    azureSubscription: 'Azure-Service-Connection'
+                    appName: 'vendor-onboarding-api'
+                    resourceGroupName: 'vendor-onboarding-rg'
+                    appSettings: |
+                      [
+                        {
+                          "name": "ENVIRONMENT",
+                          "value": "production",
+                          "slotSetting": false
+                        },
+                        {
+                          "name": "LOG_LEVEL",
+                          "value": "INFO",
+                          "slotSetting": false
+                        }
+                      ]
+                  displayName: 'Configure App Settings'
+
