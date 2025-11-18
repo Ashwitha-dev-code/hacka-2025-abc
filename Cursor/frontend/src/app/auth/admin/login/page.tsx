@@ -87,40 +87,19 @@ export default function AdminLoginPage() {
       // Set redirecting state
       setRedirecting(true);
       
-      // IMMEDIATE redirect with multiple fallback mechanisms
-      console.log('Admin authentication successful, redirecting immediately');
+      console.log('Admin authentication successful!');
+      console.log('Cookies should be set by backend. Waiting 500ms before redirect...');
       
-      // Try multiple redirect methods immediately
-      try {
-        // Method 1: Router push
-        router.push("/procurement/dashboard");
-        console.log('Router.push successful');
-        return;
-      } catch (routerError) {
-        console.error('Router.push failed:', routerError);
-      }
+      // Add a delay to ensure cookies are properly set before redirect
+      // This is critical for HttpOnly cookies in production environments
+      await new Promise(resolve => setTimeout(resolve, 500));
       
-      try {
-        // Method 2: window.location.href
-        window.location.href = "/procurement/dashboard";
-        console.log('window.location.href successful');
-        return;
-      } catch (locationError) {
-        console.error('window.location.href failed:', locationError);
-      }
+      console.log('Delay complete. Attempting redirect to dashboard...');
+      console.log('Current cookies:', document.cookie);
       
-      try {
-        // Method 3: window.location.replace
-        window.location.replace("/procurement/dashboard");
-        console.log('window.location.replace successful');
-        return;
-      } catch (replaceError) {
-        console.error('window.location.replace failed:', replaceError);
-      }
-      
-      // Method 4: Force reload to dashboard
-      console.log('Using force reload method');
-      window.location.assign("/procurement/dashboard");
+      // Use window.location.replace for most reliable redirect with cookies
+      // This method ensures a full page reload and proper cookie handling
+      window.location.replace("/procurement/dashboard");
       
     } catch (err: any) {
       setError(
@@ -160,13 +139,17 @@ export default function AdminLoginPage() {
         return;
       }
       
-      // Enhanced redirect with fallback
-      try {
-        router.push("/procurement/dashboard");
-      } catch (redirectError) {
-        console.error('Admin router push failed, using window.location:', redirectError);
-        window.location.href = "/procurement/dashboard";
-      }
+      // Set redirecting state
+      setRedirecting(true);
+      
+      console.log('Admin password authentication successful!');
+      console.log('Waiting 500ms before redirect to ensure cookies are set...');
+      
+      // Add a delay to ensure cookies are properly set before redirect
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      console.log('Delay complete. Redirecting to dashboard...');
+      window.location.replace("/procurement/dashboard");
     } catch (err: any) {
       const errorDetail = err.response?.data?.detail || err.message || "Invalid email or password";
       setError(errorDetail);

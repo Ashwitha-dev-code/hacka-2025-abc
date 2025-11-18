@@ -154,16 +154,19 @@ async def verify_otp(request: OTPVerifyRequest, response: Response):
         
         # Set JWT tokens in HttpOnly cookies
         # In development, secure=False for localhost (HTTP)
-        # In production, secure=True for HTTPS
+        # In production, secure=True for HTTPS with cross-site support
         is_production = settings.ENVIRONMENT == "production"
         
+        # For cross-origin scenarios (frontend on Vercel, backend on Render),
+        # we need samesite="none" with secure=True in production
         response.set_cookie(
             key="access_token",
             value=result["access_token"],
             httponly=True,
             secure=is_production,  # HTTPS only in production
-            samesite="lax" if not is_production else "strict",  # Lax for localhost, strict for production
-            max_age=result["expires_in"]
+            samesite="none" if is_production else "lax",  # None for cross-origin in production
+            max_age=result["expires_in"],
+            path="/"  # Ensure cookie is accessible across entire site
         )
         
         response.set_cookie(
@@ -171,8 +174,9 @@ async def verify_otp(request: OTPVerifyRequest, response: Response):
             value=result["refresh_token"],
             httponly=True,
             secure=is_production,
-            samesite="lax" if not is_production else "strict",
-            max_age=7 * 24 * 3600  # 7 days
+            samesite="none" if is_production else "lax",  # None for cross-origin in production
+            max_age=7 * 24 * 3600,  # 7 days
+            path="/"  # Ensure cookie is accessible across entire site
         )
         
         # Send thank-you email with invitation link for vendors
@@ -358,16 +362,19 @@ async def login_with_password(request: PasswordLoginRequest, response: Response)
         
         # Set JWT tokens in HttpOnly cookies
         # In development, secure=False for localhost (HTTP)
-        # In production, secure=True for HTTPS
+        # In production, secure=True for HTTPS with cross-site support
         is_production = settings.ENVIRONMENT == "production"
         
+        # For cross-origin scenarios (frontend on Vercel, backend on Render),
+        # we need samesite="none" with secure=True in production
         response.set_cookie(
             key="access_token",
             value=result["access_token"],
             httponly=True,
             secure=is_production,
-            samesite="lax" if not is_production else "strict",
-            max_age=result["expires_in"]
+            samesite="none" if is_production else "lax",  # None for cross-origin in production
+            max_age=result["expires_in"],
+            path="/"  # Ensure cookie is accessible across entire site
         )
         
         response.set_cookie(
@@ -375,8 +382,9 @@ async def login_with_password(request: PasswordLoginRequest, response: Response)
             value=result["refresh_token"],
             httponly=True,
             secure=is_production,
-            samesite="lax" if not is_production else "strict",
-            max_age=7 * 24 * 3600  # 7 days
+            samesite="none" if is_production else "lax",  # None for cross-origin in production
+            max_age=7 * 24 * 3600,  # 7 days
+            path="/"  # Ensure cookie is accessible across entire site
         )
         
         return PasswordLoginResponse(**result)

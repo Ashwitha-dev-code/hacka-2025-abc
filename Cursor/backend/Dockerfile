@@ -33,7 +33,7 @@ USER appuser
 
 # Health check using curl instead of requests dependency
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD curl -f http://localhost:$PORT/api/health || exit 1
+  CMD curl -f http://0.0.0.0:$PORT/api/health || exit 1
 
 # Run application using Render's PORT environment variable
 CMD uvicorn app.main:app --host 0.0.0.0 --port $PORT
