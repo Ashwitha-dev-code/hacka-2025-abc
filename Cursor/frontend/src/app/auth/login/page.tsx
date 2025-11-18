@@ -79,17 +79,21 @@ function LoginContent() {
       
       // Redirect based on user_type from response or vendor_id
       // Priority: user_type from response > vendor_id check > URL token
-      const userType = result.user_type || (result.vendor_id ? 'vendor' : 'procurement');
+      let userType = result.user_type;
+      
+      // If user_type is not returned, determine it based on vendor_id and email patterns
+      if (!userType) {
+        if (result.vendor_id) {
+          userType = 'vendor';
+        } else {
+          // Check if this looks like an admin/procurement email (not vendor email)
+          // Admin emails typically don't have vendor tokens and are not in vendor format
+          const isVendorEmailPattern = email.includes('vendor') || email.includes('supplier') || token;
+          userType = isVendorEmailPattern ? 'vendor' : 'procurement';
+        }
+      }
       
       console.log('User Type:', userType);
-      
-      // Validate user_type exists
-      if (!userType) {
-        console.error('Missing user_type in response:', result);
-        setError('Authentication successful but user type not determined. Please contact support.');
-        setLoading(false);
-        return;
-      }
       
       // Clear form state
       setOtp("");
@@ -101,7 +105,7 @@ function LoginContent() {
       
       // Determine redirect URL
       let redirectUrl = "";
-      if (userType === 'procurement') {
+      if (userType === 'procurement' || userType === 'admin') {
         // Admin/Procurement users ALWAYS go to dashboard, ignore any token in URL
         redirectUrl = returnUrl || "/procurement/dashboard";
         console.log('Redirecting admin to:', redirectUrl);
@@ -112,9 +116,9 @@ function LoginContent() {
           redirectUrl = `/vendor/onboard/${onboardingToken}`;
           console.log('Redirecting vendor to:', redirectUrl);
         } else {
-          // Fallback: redirect to vendor onboarding without token (will need to re-authenticate)
-          redirectUrl = '/auth/login';
-          console.log('No token found, redirecting to login');
+          // Fallback: redirect to dashboard for vendors without tokens
+          redirectUrl = '/procurement/dashboard';
+          console.log('No token found, redirecting vendor to dashboard:', redirectUrl);
         }
       } else {
         // Fallback: default to dashboard for unknown user types
@@ -245,7 +249,16 @@ function LoginContent() {
 
           {redirecting && (
             <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 text-sm text-center">
-              Authentication successful! Redirecting...
+              <div className="flex items-center justify-center mb-2">
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2"></div>
+                Authentication successful! Redirecting...
+              </div>
+              <button
+                onClick={() => window.location.href = "/procurement/dashboard"}
+                className="text-blue-600 hover:text-blue-800 underline text-xs"
+              >
+                If not redirected automatically, click here to go to dashboard
+              </button>
             </div>
           )}
 
