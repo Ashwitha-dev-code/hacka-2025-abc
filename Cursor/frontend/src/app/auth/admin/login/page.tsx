@@ -59,9 +59,18 @@ export default function AdminLoginPage() {
     try {
       const result = await apiClient.verifyOTP(email, otp, undefined); // No token for admin
       
-      const userType = result.user_type || (result.vendor_id ? 'vendor' : 'procurement');
+      // Enhanced user type detection
+      let userType = result.user_type;
       
-      if (userType !== 'procurement') {
+      // If user_type is not returned, determine it based on vendor_id
+      if (!userType) {
+        userType = result.vendor_id ? 'vendor' : 'procurement';
+      }
+      
+      console.log('Admin OTP Verification Result:', result);
+      console.log('Admin User Type:', userType);
+      
+      if (userType !== 'procurement' && userType !== 'admin') {
         setError('This email is not authorized for admin access. Please use vendor login.');
         setLoading(false);
         return;
@@ -70,12 +79,18 @@ export default function AdminLoginPage() {
       // Set redirecting state
       setRedirecting(true);
       
-      // Wait a moment for cookies to be set, then redirect
-      // Cookies are set by the backend in HttpOnly cookies, so they should be available immediately
+      // Enhanced redirect with fallback mechanisms
       setTimeout(() => {
-        // Use router.push for client-side navigation
-        router.push("/procurement/dashboard");
-      }, 300);
+        console.log('Admin redirecting to dashboard');
+        try {
+          // Try router.push first
+          router.push("/procurement/dashboard");
+        } catch (redirectError) {
+          console.error('Router push failed, trying window.location:', redirectError);
+          // Fallback to window.location
+          window.location.href = "/procurement/dashboard";
+        }
+      }, 1000); // Increased delay for better UX
       
     } catch (err: any) {
       setError(
@@ -98,15 +113,30 @@ export default function AdminLoginPage() {
         undefined // No token for admin
       );
       
-      const userType = result.user_type || (result.vendor_id ? 'vendor' : 'procurement');
+      // Enhanced user type detection
+      let userType = result.user_type;
       
-      if (userType !== 'procurement') {
+      // If user_type is not returned, determine it based on vendor_id
+      if (!userType) {
+        userType = result.vendor_id ? 'vendor' : 'procurement';
+      }
+      
+      console.log('Admin Password Login Result:', result);
+      console.log('Admin User Type:', userType);
+      
+      if (userType !== 'procurement' && userType !== 'admin') {
         setError('This email is not authorized for admin access. Please use vendor login.');
         setLoading(false);
         return;
       }
       
-      router.push("/procurement/dashboard");
+      // Enhanced redirect with fallback
+      try {
+        router.push("/procurement/dashboard");
+      } catch (redirectError) {
+        console.error('Admin router push failed, using window.location:', redirectError);
+        window.location.href = "/procurement/dashboard";
+      }
     } catch (err: any) {
       const errorDetail = err.response?.data?.detail || err.message || "Invalid email or password";
       setError(errorDetail);
@@ -138,8 +168,37 @@ export default function AdminLoginPage() {
           </div>
 
           {redirecting && (
-            <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 text-sm text-center">
-              Authentication successful! Redirecting to dashboard...
+            <div className="mb-6">
+              <div className="p-4 bg-green-50 border-2 border-green-200 rounded-lg text-center">
+                <div className="flex items-center justify-center mb-3">
+                  <div className="animate-spin rounded-full h-5 w-5 border-2 border-green-600 mr-3"></div>
+                  <span className="text-green-800 font-semibold text-sm">Authentication successful! Redirecting to Admin Dashboard...</span>
+                </div>
+                <div className="space-y-2">
+                  <button
+                    onClick={() => {
+                      console.log('Manual admin redirect clicked');
+                      try {
+                        router.push("/procurement/dashboard");
+                      } catch (e) {
+                        window.location.href = "/procurement/dashboard";
+                      }
+                    }}
+                    className="w-full bg-green-600 text-white py-2 px-4 rounded-lg font-medium hover:bg-green-700 transition-colors text-sm"
+                  >
+                    🚀 Go to Admin Dashboard Now
+                  </button>
+                  <button
+                    onClick={() => window.location.href = "/procurement/dashboard"}
+                    className="w-full bg-blue-100 text-blue-800 py-2 px-4 rounded-lg font-medium hover:bg-blue-200 transition-colors text-sm"
+                  >
+                    Continue to Dashboard
+                  </button>
+                </div>
+                <p className="text-xs text-green-600 mt-2">
+                  If redirect takes longer than 3 seconds, use the buttons above
+                </p>
+              </div>
             </div>
           )}
 
