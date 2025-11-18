@@ -1,7 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
 
-const BASE_URL = process.env.FRONTEND_URL || 'http://localhost:3000';
-const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8000';
+const BASE_URL = process.env.FRONTEND_URL || process.env.VERCEL_URL || 'https://techtribe-ehack.vercel.app';
+const BACKEND_URL = process.env.BACKEND_URL || process.env.RENDER_URL || 'https://ehack.onrender.com';
 
 test.describe('Authentication Flow', () => {
   let page: Page;
@@ -148,7 +148,7 @@ test.describe('Authentication Flow', () => {
     await page.context().addCookies([{
       name: 'access_token',
       value: 'expired-token',
-      domain: 'localhost',
+      domain: process.env.FRONTEND_DOMAIN || 'techtribe-ehack.vercel.app',
       path: '/'
     }]);
     
