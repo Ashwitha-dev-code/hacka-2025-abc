@@ -77,7 +77,7 @@ class Settings(BaseSettings):
     
     # Application Settings
     FRONTEND_URL: str = "https://techtribe-ehack.vercel.app"
-    BACKEND_URL: str = "http://localhost:8001"
+    BACKEND_URL: str = "https://ehack.onrender.com"
     ENVIRONMENT: Literal["development", "staging", "production"] = "production"
     LOG_LEVEL: str = "INFO"
     
