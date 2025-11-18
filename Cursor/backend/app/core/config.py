@@ -76,10 +76,10 @@ class Settings(BaseSettings):
     LLM_MONTHLY_TOKEN_LIMIT: int = 1000000
     
     # Application Settings
-    FRONTEND_URL: str = "http://localhost:3000"
+    FRONTEND_URL: str = "https://techtribe-ehack.vercel.app"
     BACKEND_URL: str = "http://localhost:8001"
-    ENVIRONMENT: Literal["development", "staging", "production"] = "development"
-    LOG_LEVEL: str = "DEBUG"
+    ENVIRONMENT: Literal["development", "staging", "production"] = "production"
+    LOG_LEVEL: str = "INFO"
     
     # Azure Application Insights
     APP_INSIGHTS_CONNECTION_STRING: Optional[str] = None

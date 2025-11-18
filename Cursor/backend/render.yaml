@@ -1,76 +1,56 @@
 services:
   - type: web
-    name: hacke-backend
-    env: python
-    buildCommand: pip install -r requirements.txt
+    name: techtribe-ehack-backend
+    runtime: docker
+    env: production
+    region: oregon
+    plan: free
+    healthCheckPath: /api/health
+    healthCheckInterval: 30
+    healthCheckTimeout: 10
+    healthCheckRetries: 3
+    healthCheckGracePeriod: 300
+    buildCommand: echo "Building backend..."
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     envVars:
+      - key: PORT
+        value: 10000
       - key: ENVIRONMENT
         value: production
-      - key: PORT
-        fromService:
-          type: web
-          name: hacke-backend
-          property: port
-      # Azure Cosmos DB
-      - key: COSMOS_ENDPOINT
-        sync: false
-      - key: COSMOS_KEY
-        sync: false
-      - key: COSMOS_DATABASE
-        value: procurement
-      # Azure OpenAI
-      - key: AZURE_OPENAI_ENDPOINT
-        sync: false
-      - key: AZURE_OPENAI_KEY
-        sync: false
-      - key: AZURE_OPENAI_DEPLOYMENT_GPT4
-        value: gpt-4o-mini
-      - key: AZURE_OPENAI_API_VERSION
-        value: 2024-08-01-preview
-      # Azure Document Intelligence
-      - key: AZURE_DOC_INTEL_ENDPOINT
-        sync: false
-      - key: AZURE_DOC_INTEL_KEY
-        sync: false
-      # Azure Blob Storage
-      - key: AZURE_STORAGE_CONNECTION_STRING
-        sync: false
-      - key: AZURE_STORAGE_CONTAINER_DOCUMENTS
-        value: documentloading
-      - key: AZURE_STORAGE_CONTAINER_VENDORS
-        value: vendor-reports
-      # SMTP Email
-      - key: SMTP_SERVER
-        value: mail.smtp2go.com
-      - key: SMTP_PORT
-        value: 2525
-      - key: SMTP_USERNAME
-        sync: false
-      - key: SMTP_PASSWORD
-        sync: false
-      - key: SMTP_FROM_EMAIL
-        sync: false
-      - key: SMTP_USE_TLS
-        value: true
-      # Security
-      - key: JWT_SECRET_KEY
-        sync: false
-      - key: JWT_ALGORITHM
-        value: HS256
-      - key: JWT_ACCESS_TOKEN_EXPIRE_MINUTES
-        value: 480
-      # Application URLs (update after deployment)
-      - key: FRONTEND_URL
-        sync: false
-      - key: BACKEND_URL
-        sync: false
-      # AGNO
-      - key: AGNO_RUNTIME_MODE
-        value: production
-      - key: AGNO_LOG_LEVEL
+      - key: LOG_LEVEL
         value: INFO
-      # Admin Emails
+      - key: FRONTEND_URL
+        value: https://techtribe-ehack.vercel.app
+      - key: BACKEND_URL
+        fromDatabase:
+          name: techtribe-ehack-backend
+          property: host
+      - key: COSMOS_ENDPOINT
+        required: true
+      - key: COSMOS_KEY
+        required: true
+        secret: true
+      - key: AZURE_OPENAI_ENDPOINT
+        required: true
+      - key: AZURE_OPENAI_KEY
+        required: true
+        secret: true
+      - key: AZURE_DOC_INTEL_ENDPOINT
+        required: true
+      - key: AZURE_DOC_INTEL_KEY
+        required: true
+        secret: true
+      - key: AZURE_STORAGE_CONNECTION_STRING
+        required: true
+        secret: true
+      - key: SMTP_USERNAME
+        required: true
+      - key: SMTP_PASSWORD
+        required: true
+        secret: true
+      - key: SMTP_FROM_EMAIL
+        required: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
       - key: ADMIN_EMAILS
-        sync: false
-
+        required: true

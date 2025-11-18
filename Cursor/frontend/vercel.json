@@ -3,6 +3,9 @@
   "devCommand": "npm run dev",
   "installCommand": "npm install",
   "framework": "nextjs",
+  "env": {
+    "NEXT_PUBLIC_API_BASE_URL": "https://techtribe-ehack-backend.onrender.com"
+  },
   "rewrites": [
     {
       "source": "/api/:path*",
