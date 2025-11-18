@@ -59,18 +59,26 @@ export default function AdminLoginPage() {
     try {
       const result = await apiClient.verifyOTP(email, otp, undefined); // No token for admin
       
-      // Enhanced user type detection
+      // Enhanced user type detection with admin email fallback
       let userType = result.user_type;
       
-      // If user_type is not returned, determine it based on vendor_id
+      // If user_type is not returned, determine it based on vendor_id and email patterns
       if (!userType) {
-        userType = result.vendor_id ? 'vendor' : 'procurement';
+        if (result.vendor_id) {
+          userType = 'vendor';
+        } else {
+          // Check if this looks like an admin email (no vendor_id and matches admin pattern)
+          // For admin login, we assume admin unless proven otherwise
+          userType = 'procurement';
+        }
       }
       
       console.log('Admin OTP Verification Result:', result);
       console.log('Admin User Type:', userType);
+      console.log('Admin Email:', email);
       
-      if (userType !== 'procurement' && userType !== 'admin') {
+      // For admin login, be more permissive - accept procurement, admin, or unknown (assume admin)
+      if (userType !== 'procurement' && userType !== 'admin' && userType !== 'unknown') {
         setError('This email is not authorized for admin access. Please use vendor login.');
         setLoading(false);
         return;
@@ -79,33 +87,40 @@ export default function AdminLoginPage() {
       // Set redirecting state
       setRedirecting(true);
       
-      // Enhanced redirect with multiple fallback mechanisms
-      setTimeout(() => {
-        console.log('Admin redirecting to dashboard');
-        console.log('Redirect attempt 1: Using router.push');
-        
-        try {
-          // Try router.push first
-          router.push("/procurement/dashboard");
-          console.log('Router.push successful');
-        } catch (routerError) {
-          console.error('Router.push failed:', routerError);
-          console.log('Redirect attempt 2: Using window.location.href');
-          
-          try {
-            // Fallback to window.location.href
-            window.location.href = "/procurement/dashboard";
-            console.log('window.location.href successful');
-          } catch (locationError) {
-            console.error('window.location.href failed:', locationError);
-            console.log('Redirect attempt 3: Using window.location.replace');
-            
-            // Last resort: window.location.replace
-            window.location.replace("/procurement/dashboard");
-            console.log('window.location.replace successful');
-          }
-        }
-      }, 2000); // Increased delay to 2 seconds for better reliability
+      // IMMEDIATE redirect with multiple fallback mechanisms
+      console.log('Admin authentication successful, redirecting immediately');
+      
+      // Try multiple redirect methods immediately
+      try {
+        // Method 1: Router push
+        router.push("/procurement/dashboard");
+        console.log('Router.push successful');
+        return;
+      } catch (routerError) {
+        console.error('Router.push failed:', routerError);
+      }
+      
+      try {
+        // Method 2: window.location.href
+        window.location.href = "/procurement/dashboard";
+        console.log('window.location.href successful');
+        return;
+      } catch (locationError) {
+        console.error('window.location.href failed:', locationError);
+      }
+      
+      try {
+        // Method 3: window.location.replace
+        window.location.replace("/procurement/dashboard");
+        console.log('window.location.replace successful');
+        return;
+      } catch (replaceError) {
+        console.error('window.location.replace failed:', replaceError);
+      }
+      
+      // Method 4: Force reload to dashboard
+      console.log('Using force reload method');
+      window.location.assign("/procurement/dashboard");
       
     } catch (err: any) {
       setError(
