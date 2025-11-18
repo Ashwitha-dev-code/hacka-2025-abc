@@ -79,18 +79,33 @@ export default function AdminLoginPage() {
       // Set redirecting state
       setRedirecting(true);
       
-      // Enhanced redirect with fallback mechanisms
+      // Enhanced redirect with multiple fallback mechanisms
       setTimeout(() => {
         console.log('Admin redirecting to dashboard');
+        console.log('Redirect attempt 1: Using router.push');
+        
         try {
           // Try router.push first
           router.push("/procurement/dashboard");
-        } catch (redirectError) {
-          console.error('Router push failed, trying window.location:', redirectError);
-          // Fallback to window.location
-          window.location.href = "/procurement/dashboard";
+          console.log('Router.push successful');
+        } catch (routerError) {
+          console.error('Router.push failed:', routerError);
+          console.log('Redirect attempt 2: Using window.location.href');
+          
+          try {
+            // Fallback to window.location.href
+            window.location.href = "/procurement/dashboard";
+            console.log('window.location.href successful');
+          } catch (locationError) {
+            console.error('window.location.href failed:', locationError);
+            console.log('Redirect attempt 3: Using window.location.replace');
+            
+            // Last resort: window.location.replace
+            window.location.replace("/procurement/dashboard");
+            console.log('window.location.replace successful');
+          }
         }
-      }, 1000); // Increased delay for better UX
+      }, 2000); // Increased delay to 2 seconds for better reliability
       
     } catch (err: any) {
       setError(

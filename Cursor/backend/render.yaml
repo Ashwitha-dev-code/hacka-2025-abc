@@ -22,6 +22,8 @@ services:
       - key: FRONTEND_URL
         value: https://techtribe-ehack.vercel.app
       - key: BACKEND_URL
+        value: https://ehack.onrender.com
+      - key: BACKEND_URL
         fromDatabase:
           name: techtribe-ehack-backend
           property: host
