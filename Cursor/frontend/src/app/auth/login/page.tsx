@@ -120,6 +120,9 @@ function LoginContent() {
           redirectUrl = '/procurement/dashboard';
           console.log('No token found, redirecting vendor to dashboard:', redirectUrl);
         }
+        
+        // Add immediate console debugging
+        console.log('Final redirect decision:', { userType, redirectUrl, email, token, returnUrl });
       } else {
         // Fallback: default to dashboard for unknown user types
         redirectUrl = returnUrl || "/procurement/dashboard";
@@ -128,8 +131,15 @@ function LoginContent() {
       
       // Use window.location.href for more reliable redirect
       setTimeout(() => {
-        window.location.href = redirectUrl;
-      }, 500); // Small delay to show "Redirecting..." message
+        console.log('Performing redirect to:', redirectUrl);
+        try {
+          window.location.href = redirectUrl;
+        } catch (redirectError) {
+          console.error('Redirect failed:', redirectError);
+          // Fallback: try window.location.replace
+          window.location.replace(redirectUrl);
+        }
+      }, 1000); // Increased delay to ensure message is visible
       
     } catch (err: any) {
       setError(
@@ -248,17 +258,33 @@ function LoginContent() {
           </div>
 
           {redirecting && (
-            <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-700 text-sm text-center">
-              <div className="flex items-center justify-center mb-2">
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600 mr-2"></div>
-                Authentication successful! Redirecting...
+            <div className="mb-6">
+              <div className="p-4 bg-green-50 border-2 border-green-200 rounded-lg text-center">
+                <div className="flex items-center justify-center mb-3">
+                  <div className="animate-spin rounded-full h-5 w-5 border-2 border-green-600 mr-3"></div>
+                  <span className="text-green-800 font-semibold text-sm">Authentication successful! Redirecting to dashboard...</span>
+                </div>
+                <div className="space-y-2">
+                  <button
+                    onClick={() => {
+                      console.log('Manual redirect to dashboard clicked');
+                      window.location.href = "/procurement/dashboard";
+                    }}
+                    className="w-full bg-green-600 text-white py-2 px-4 rounded-lg font-medium hover:bg-green-700 transition-colors text-sm"
+                  >
+                    🚀 Go to Admin Dashboard Now
+                  </button>
+                  <button
+                    onClick={() => window.location.href = "/procurement/dashboard"}
+                    className="w-full bg-blue-100 text-blue-800 py-2 px-4 rounded-lg font-medium hover:bg-blue-200 transition-colors text-sm"
+                  >
+                    Continue to Dashboard
+                  </button>
+                </div>
+                <p className="text-xs text-green-600 mt-2">
+                  If redirect takes longer than 3 seconds, use the buttons above
+                </p>
               </div>
-              <button
-                onClick={() => window.location.href = "/procurement/dashboard"}
-                className="text-blue-600 hover:text-blue-800 underline text-xs"
-              >
-                If not redirected automatically, click here to go to dashboard
-              </button>
             </div>
           )}
 

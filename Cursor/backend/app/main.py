@@ -12,7 +12,7 @@ import logging
 from app.core.config import settings
 from app.core.logging_config import setup_logging
 from app.core.monitoring import initialize_monitoring
-from app.routers import auth, procurement, vendor, followups, health, chatbot, metrics
+from app.routers import auth, procurement, vendor, followups, health, chatbot, metrics, debug
 
 # Setup structured logging
 setup_logging()
@@ -113,6 +113,7 @@ app.include_router(vendor.router, prefix="/api/vendor", tags=["Vendor Onboarding
 app.include_router(followups.router, prefix="/api/followups", tags=["Follow-ups"])
 app.include_router(chatbot.router, prefix="/api/chatbot", tags=["Chatbot"])
 app.include_router(metrics.router, prefix="/api/metrics", tags=["Metrics"])
+app.include_router(debug.router, prefix="/api/debug", tags=["Debug"])
 
 
 @app.get("/")
