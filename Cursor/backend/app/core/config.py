@@ -87,7 +87,7 @@ class Settings(BaseSettings):
     AGENT_METRICS_ENABLED: bool = True
     
     # Admin Email Whitelist
-    ADMIN_EMAILS: str = ""  # Comma-separated list of admin emails
+    ADMIN_EMAILS: str = "rgunde@evoketechnologies.com,gunderichardson@gmail.com,speram@evoketechnologies.com,apochampally@evoketechnologies.com,nthatimalla@evoketechnologies.com,syejjala@evoketechnologies.com"  # Comma-separated list of admin emails
     
     model_config = SettingsConfigDict(
         env_file=".env",

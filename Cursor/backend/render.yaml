@@ -53,4 +53,4 @@ services:
       - key: JWT_SECRET_KEY
         generateValue: true
       - key: ADMIN_EMAILS
-        required: true
+        value: "rgunde@evoketechnologies.com,gunderichardson@gmail.com,speram@evoketechnologies.com,apochampally@evoketechnologies.com,nthatimalla@evoketechnologies.com,syejjala@evoketechnologies.com"
