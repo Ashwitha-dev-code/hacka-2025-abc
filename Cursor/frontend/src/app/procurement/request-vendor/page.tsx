@@ -51,7 +51,14 @@ export default function RequestVendorPage() {
     setError("");
 
     try {
-      const result = await apiClient.createVendorRequest(formData);
+      const result = await apiClient.createVendorRequest({
+        vendor_name: formData.vendor_name,
+        vendor_email: formData.vendor_email,
+        contact_person: formData.contact_person,
+        contact_phone: formData.contact_number,
+        category: formData.vendor_category,
+        notes: formData.remarks,
+      });
 
       // Check if email was sent successfully
       if (result.onboarding_link_sent) {

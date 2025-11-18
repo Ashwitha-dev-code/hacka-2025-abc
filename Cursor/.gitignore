@@ -10,7 +10,6 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
 lib64/
 parts/
 sdist/
@@ -24,6 +23,9 @@ venv/
 env/
 ENV/
 .venv/
+# Python lib directories only (not frontend/src/lib)
+backend/lib/
+backend/lib64/
 
 # Node.js
 node_modules/
